@@ -1,0 +1,40 @@
+# music_lib
+
+Flutter packages shared by the music apps:
+- `music_transcriber`: recording → sheet music;
+- `vaibe_piano`: a virtual piano with play-along;
+- `violin_app`: microphone → pitch and spectrum.
+
+| Package | Holds |
+| --- | --- |
+| `sheet_music` | The score model and timing, its engraving, and `ScoreView` (stores, controller, components) following a `ScorePlayhead`. Bundles the Noto Music font. |
+
+## Using a package
+
+The apps sit next to this repo and depend on it by path:
+
+```yaml
+dependencies:
+  sheet_music:
+    path: ../music_lib/packages/sheet_music
+```
+
+The apps build against whatever is in this folder, uncommitted changes included. Once
+the repo has a remote, switch to git dependencies pinned to a tag, so each app picks
+when to move to a new version:
+
+```yaml
+  sheet_music:
+    git:
+      url: <remote>
+      path: packages/sheet_music
+      ref: sheet_music-v0.1.0
+```
+
+## Commands
+
+```bash
+flutter pub get                 # from the root: one workspace
+cd packages/sheet_music && flutter test
+flutter analyze
+```
