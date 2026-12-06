@@ -6,6 +6,7 @@ export 'src/components/score_system_component.dart';
 export 'src/controllers/score_playback_store.dart';
 export 'src/controllers/score_view_controller.dart';
 export 'src/controllers/score_view_store.dart';
+export 'src/controllers/score_view_store_state.dart';
 export 'src/entities/collapse_entity.dart';
 export 'src/entities/note_mark_entity.dart';
 export 'src/entities/parts_transition_entity.dart';

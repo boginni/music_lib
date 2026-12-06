@@ -9,7 +9,7 @@ import '../entities/score_marker_entity.dart';
 class ScoreLayout {
   ScoreLayout._(this.score, this.sp, this.width, this.systems);
 
-  factory ScoreLayout.compute(
+  static ScoreLayout compute(
     ScoreEntity score,
     double width, {
     double sp = 8,

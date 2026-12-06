@@ -1,5 +1,22 @@
 ## Unreleased
 
+- **Breaking:** `ScoreViewStore` has a sealed `ScoreViewStoreState` (`state`, also its
+  `value` as a `ValueListenable`): `ScoreViewStoreInitialState`,
+  `ScoreViewStoreAllHiddenState`, `ScoreViewStoreLineState` and
+  `ScoreViewStoreLinesState` (both `ScoreViewStoreLaidOutState`, with `layout`,
+  `transition`, `collapses` and `collapseOf`). It starts in `initial`. Removed from the
+  store: `layout`, `transition`, `collapses`, `collapseOf`, `allHidden`, and
+  `update`'s `layout` / `transition` / `collapses` (it takes `state`). `score`,
+  `timing`, `options`, `width` and `laidOutWithout` stay. No app reads the removed
+  getters.
+- `ScoreLayout.compute` and `ScoreColors.of` are static methods instead of factory
+  constructors. Calls read the same.
+- `ScoreViewStore.sideways` and `ScoreViewStore.lineKey`: the sideways `ScrollController`
+  and the key per line moved from `ScoreView` into the store, which creates them and
+  disposes the controller in `dispose`. Apps should dispose `ScoreViewStore` with
+  their route. Nothing else changes for callers.
+- `ScoreView` built again in the middle of a part transition resumes it from the
+  store's `PartsTransitionEntity.time` instead of leaving it stuck.
 - `ScoreNoteEntity.fingering` (default null) and `withFingering`: the finger that
   plays a note, drawn beside it on the side away from the other staff of a grand staff.
   `SystemLayout.fingerBands` says where; staves with fingering get room for it.
