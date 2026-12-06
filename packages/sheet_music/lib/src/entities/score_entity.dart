@@ -16,15 +16,16 @@ class ScoreEntity {
   });
 
   ScoreEntity withoutParts(Set<String> parts) =>
-      parts.isEmpty ? this : _without((s) => parts.contains(s.part));
+      parts.isEmpty ? this : _without((_, s) => parts.contains(s.part));
 
-  ScoreEntity withoutClefs(Set<ClefEntity> clefs) =>
-      clefs.isEmpty ? this : _without((s) => clefs.contains(s.clef));
+  // Indices into staves.
+  ScoreEntity withoutStaves(Set<int> hidden) =>
+      hidden.isEmpty ? this : _without((i, _) => hidden.contains(i));
 
-  ScoreEntity _without(bool Function(ScoreStaffEntity staff) leaves) {
+  ScoreEntity _without(bool Function(int i, ScoreStaffEntity staff) leaves) {
     final kept = [
       for (final (i, staff) in staves.indexed)
-        if (!leaves(staff)) i,
+        if (!leaves(i, staff)) i,
     ];
     final index = {for (final (n, old) in kept.indexed) old: n};
     return ScoreEntity(

@@ -54,9 +54,9 @@ void main() {
   );
 
   test(
-    'given a grand staff beside a treble part '
-    'when the treble clef is left out '
-    'then every treble staff goes, whatever its part, and the groups follow',
+    'given a grand staff beside another part '
+    'when the top staff of the grand staff is left out '
+    'then only it goes, and the groups follow',
     () {
       final full = ScoreEntity(
         sharps: score.sharps,
@@ -73,13 +73,17 @@ void main() {
         ],
       );
 
-      final shown = full.withoutClefs({ClefEntity.treble});
+      final shown = full.withoutStaves({1});
 
-      expect(shown.staves.map((s) => s.clef), [ClefEntity.bass]);
+      expect(shown.staves.map((s) => (s.part, s.clef)), [
+        ('violin', ClefEntity.treble),
+        ('piano', ClefEntity.bass),
+      ]);
       expect(shown.groups, [
         [0],
+        [1],
       ]);
-      expect(full.withoutClefs({}), same(full));
+      expect(full.withoutStaves({}), same(full));
     },
   );
 }

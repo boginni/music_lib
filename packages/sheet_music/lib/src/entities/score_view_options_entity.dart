@@ -1,11 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-import 'score_entity.dart';
-
 class ScoreViewOptionsEntity {
   const ScoreViewOptionsEntity({
     this.hiddenParts = const {},
-    this.hiddenClefs = const {},
+    this.hiddenStaves = const {},
     this.noteNames,
     this.fingering = true,
     this.staffSpace = 8,
@@ -15,9 +13,9 @@ class ScoreViewOptionsEntity {
 
   final Set<String> hiddenParts;
 
-  // Staves in these clefs are left out, whatever their part (one staff of a
-  // grand staff, say).
-  final Set<ClefEntity> hiddenClefs;
+  // Indices into the score's staves left out, whatever their part (one staff
+  // of a grand staff, say).
+  final Set<int> hiddenStaves;
 
   // Seven names, C to B, written under the notes; null writes none.
   final List<String>? noteNames;
@@ -37,7 +35,7 @@ class ScoreViewOptionsEntity {
   // Whether going from this to other needs a new layout (anything but which
   // parts are hidden, or follow).
   bool engravesDifferently(ScoreViewOptionsEntity other) =>
-      !setEquals(other.hiddenClefs, hiddenClefs) ||
+      !setEquals(other.hiddenStaves, hiddenStaves) ||
       other.staffSpace != staffSpace ||
       other.horizontal != horizontal ||
       other.fingering != fingering ||
@@ -45,7 +43,7 @@ class ScoreViewOptionsEntity {
 
   ScoreViewOptionsEntity copyWith({
     Set<String>? hiddenParts,
-    Set<ClefEntity>? hiddenClefs,
+    Set<int>? hiddenStaves,
     List<String>? Function()? noteNames,
     bool? fingering,
     double? staffSpace,
@@ -54,7 +52,7 @@ class ScoreViewOptionsEntity {
   }) {
     return ScoreViewOptionsEntity(
       hiddenParts: hiddenParts ?? this.hiddenParts,
-      hiddenClefs: hiddenClefs ?? this.hiddenClefs,
+      hiddenStaves: hiddenStaves ?? this.hiddenStaves,
       noteNames: noteNames == null ? this.noteNames : noteNames(),
       fingering: fingering ?? this.fingering,
       staffSpace: staffSpace ?? this.staffSpace,

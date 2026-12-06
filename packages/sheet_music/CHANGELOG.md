@@ -1,8 +1,10 @@
 ## Unreleased
 
-- `ScoreViewOptionsEntity.hiddenClefs` (default none) and `ScoreEntity.withoutClefs`:
-  staves in those clefs are left out, whatever their part, such as one staff of a
-  grand staff. Changing it lays the score out again, without the parts' fade.
+- `ScoreViewOptionsEntity.hiddenStaves` (default none) and `ScoreEntity.withoutStaves`:
+  the staves at those indices are left out, whatever their part, such as one staff of
+  a grand staff. Changing it lays the score out again, without the parts' fade.
+  (Replaces `hiddenClefs`/`withoutClefs`, which a score with both staves in one clef
+  couldn't use.)
 - `ScoreNoteEntity.fingering` (default null) and `withFingering`: the finger that
   plays a note, drawn beside it on the side away from the other staff of a grand staff.
   `SystemLayout.fingerBands` says where; staves with fingering get room for it.

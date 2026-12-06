@@ -219,14 +219,14 @@ void main() {
 
   test(
     'given a laid-out grand staff and a bass '
-    'when the bass clefs are hidden and shown again '
-    'then only the treble staff is laid out, then all of them, with no fade',
+    'when the bottom staves are hidden and shown again '
+    'then only the top staff is laid out, then all of them, with no fade',
     () {
       controller.resize(800);
 
       controller.setOptions(
         store.options.copyWith(
-          hiddenClefs: {ClefEntity.bass, ClefEntity.bass8vb},
+          hiddenStaves: {1, 2},
         ),
       );
       expect(store.layout?.score.staves.map((s) => s.clef), [
@@ -234,7 +234,7 @@ void main() {
       ]);
       expect(store.transition, isNull);
 
-      controller.setOptions(store.options.copyWith(hiddenClefs: {}));
+      controller.setOptions(store.options.copyWith(hiddenStaves: {}));
       expect(store.layout?.score.staves, hasLength(3));
     },
   );
