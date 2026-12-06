@@ -15,7 +15,7 @@ class ScoreColors {
   // page, the notes in a softer light grey (pure white glares on black),
   // outline-colored staff lines, and the notes sounding now in a vibrant
   // variant of the primary color, over a faint primary playhead.
-  factory ScoreColors.of(
+  static ScoreColors of(
     ColorScheme scheme,
     List<String> partIds, {
     String? fontFamily,

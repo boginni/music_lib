@@ -86,4 +86,47 @@ void main() {
       expect(find.text('All hidden'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'given a part fading out '
+    'when the view is taken away and built again mid-way '
+    'then it carries on from the store and closes up',
+    (tester) async {
+      final controller = await pumpScore(tester);
+      final full = height(tester);
+      hide(controller, {piano});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pumpWidget(const SizedBox());
+      expect(
+        (controller.store.state as ScoreViewStoreLaidOutState)
+            .transition
+            ?.started,
+        isTrue,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ScoreView(
+                controller: controller,
+                playhead: FakePlayhead(),
+                colors: colorsFixture,
+                onSeek: (_) {},
+                allHiddenText: 'All hidden',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        (controller.store.state as ScoreViewStoreLaidOutState).transition,
+        isNull,
+      );
+      expect(height(tester), lessThan(full));
+    },
+  );
 }

@@ -8,16 +8,24 @@ follows whatever is playing.
 ```
 lib/src/entities/      the score, its timing, view options, and what a frame of the sheet shows
 lib/src/layout/        ScoreLayout: where everything goes at a width (pure geometry)
-lib/src/controllers/   ScoreViewStore, ScorePlaybackStore, ScoreViewController
+lib/src/controllers/   ScoreViewStore (+ its states), ScorePlaybackStore, ScoreViewController
 lib/src/components/    stateless widgets and painters that draw what they're given
 lib/src/views/         ScoreView: wires a controller, a playhead and the components
 ```
 
 The same rules as music_transcriber's UI features apply:
-- **Stores hold all state, as plain fields:** their "states" would all draw the same thing, so they have no state classes.
-  - `ScoreViewStore`: the score, options, layout, and the part transition with its
-    collapses.
+- **Stores hold all state.**
+  - `ScoreViewStore` is a `ValueListenable<ScoreViewStoreState>`, one state per thing
+    the view shows: `initial` (blank, before there are a score and a width),
+    `allHidden`, `line` (one sideways line) and `lines`. The layout, the part
+    transition and its collapses exist only in `line` / `lines`. Next to the state,
+    plain fields hold what exists whatever it is: the score and timing, the options,
+    the width, and the sideways `ScrollController` and line keys, which it creates and
+    disposes. Dispose the store when the route goes.
   - `ScorePlaybackStore`: the playback frame, meaning the cursor and the lit notes.
+    One thing drawn, so plain fields and no state.
+- **Constructors only assign fields.** Anything computed is built by a static method
+  (`ScoreLayout.compute`, `ScoreColors.of`).
 - **`ScoreViewController` is `const` and makes every decision:**
   - when to lay out again;
   - how hiding or showing a part runs;
@@ -27,9 +35,9 @@ The same rules as music_transcriber's UI features apply:
 - **Components decide nothing.** Hand one a layout, a `CollapseEntity` or a
   `PlaybackFrameEntity` and it draws exactly that. Any state can be shown or tested
   without running time.
-- **`ScoreView` holds only plumbing:** the animation that moves parts, the sideways
-  scroll and a key per line. It passes the playhead, the width and taps to the
-  controller.
+- **`ScoreView` keeps no state of its own,** only the animation that moves parts: it
+  animates the transition the store holds, and a view built again mid-way resumes it
+  from the store. It passes the playhead, the width and taps to the controller.
 
 ## Use
 

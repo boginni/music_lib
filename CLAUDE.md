@@ -47,17 +47,65 @@ A change here can break any of them, so:
   - `components/`: stateless widgets and painters.
   - `views/`: the widget an app places.
 - **Stores hold all state. Controllers are `const` and make every decision.**
-  - Use sealed states only when they are different screens (loading, failure, success).
-    When every "state" would draw the same widget, the store holds plain fields and
-    notifies once per change.
+  - The store holds all state that affects what the user sees or submits: data,
+    options, transitions, and any controller (`ScrollController`, `TextEditingController`,
+    `FocusNode`…) or key needed to restore the widget as the user left it. The store
+    creates them and disposes them in its `dispose`; views and components keep no
+    variables of their own. `ScoreViewStore` holds the sideways `ScrollController` and
+    the key per line.
+  - A small widget may keep a controller that only animates what the store already
+    says. `ScoreView` owns the `AnimationController` that moves parts in and out,
+    because the `PartsTransitionEntity` (and its `time`) is in the store, so a view
+    built again resumes it from there.
+  - Per-item state goes in nested stores: a store (or its success state) holds a list
+    of item stores, each with its own fields (an `isExpanded`), and its controller too
+    when that matters.
+  - When unsure, ask.
+  - **A state is a screen, not a variant** (the Cubit pattern, without the package).
+    A store with states is `XStore extends ChangeNotifier implements
+    ValueListenable<XStoreState>`, with a **sealed** `XStoreState` (in
+    `x_store_state.dart`) and a factory constructor per state. Each state is one
+    distinct thing the widget shows, paired with its own component: `initial`,
+    `loading`, `empty`, `success`, `failure`, plus a domain state only when the widget
+    truly looks different. `ScoreViewStoreState` is `initial` (blank),
+    `allHidden` (`ScoreAllHiddenComponent`), `line` (`ScoreLineComponent`) and `lines`
+    (`ScoreLinesComponent`).
+  - Data lives only in the state where it exists, so nothing is `late` or nullable
+    waiting for a load: the layout, transition and collapses are only in `line` /
+    `lines` (their shared `ScoreViewStoreLaidOutState`). Never split one screen into
+    several states that build the same component with small changes (`saving`,
+    `editing`, `loadingMore`): that difference is data inside the state (`isSaving`,
+    a mode enum) or a nested store. Two states that build the same component are one
+    state.
+  - **A store with states always starts in `initial`**
+    (`XStoreState _state = const XStoreState.initial();`): the widget before the
+    controller has acted. Only the controller moves it on (`load()`, `resize()` →
+    `line` / `lines` / `allHidden`).
+  - **Plain fields sit next to the states** (MobX-style fields with
+    `notifyListeners`, without the package) for what exists whatever the state is:
+    `ScoreViewStore`'s options, width, sideways `ScrollController` and line keys. A
+    value that only exists once loaded goes in its state instead. A store with a single
+    screen has fields only, no sealed state (`ScorePlaybackStore`): don't invent
+    `initial` / `success` just to have a pair; add the sealed state when a second
+    screen appears. Either way it notifies once per change.
   - A controller has only `final` injected dependencies: no mutable fields, timers or
     subscriptions.
 - **Widgets decide nothing:**
   - Components draw exactly what they're given, so any state can be shown, tested or
     rendered as a golden by injecting it.
-  - A view holds only plumbing Flutter requires (animation and scroll controllers,
-    keys). It passes events to its controller and carries out what the controller
-    returns.
+  - A view holds only the listeners Flutter requires and the animation-only controller
+    allowed above. It passes events to its controller and carries out what the
+    controller returns.
+  - A view with a stateful store switches exhaustively over the state
+    (`ValueListenableBuilder`): one component per state, one state per component.
+- **Constructors run no logic,** in any class (stores, controllers, entities, layout,
+  painters, widgets): they only assign fields and create the objects the class owns in
+  field initializers (a store's `ScrollController`). No loading, I/O, subscriptions,
+  listeners, `init()` calls, computation or branching, and no `factory` that computes:
+  that is a static method (`ScoreLayout.compute`, `ScoreColors.of`). Work starts in an
+  explicit method the caller chooses to call (`controller.load()`); a view's listeners
+  go in `initState`, which Flutter requires. `analysis_options.yaml` turns
+  `prefer_constructors_over_static_methods` off for this.
 - **Everything is injectable:** the caller builds stores and controllers and passes
   them in. Anything app-specific (what's playing, colors, text) arrives through an
   interface or a parameter: `ScorePlayhead`, `ScoreColors`, `allHiddenText`.

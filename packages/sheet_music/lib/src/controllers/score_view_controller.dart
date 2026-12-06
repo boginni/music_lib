@@ -14,6 +14,7 @@ import '../entities/timing_entity.dart';
 import '../layout/score_layout.dart';
 import 'score_playback_store.dart';
 import 'score_view_store.dart';
+import 'score_view_store_state.dart';
 
 class ScoreViewController {
   const ScoreViewController({required this.store, required this.playback});
@@ -83,14 +84,14 @@ class ScoreViewController {
   // The view's width: the layout is made again when it changes (a single
   // sideways line doesn't depend on it).
   void resize(double width) {
-    final layout = store.layout;
-    if (layout != null && (store.options.horizontal || layout.width == width)) {
+    if (store.state is! ScoreViewStoreInitialState &&
+        (store.options.horizontal || store.width == width)) {
       return;
     }
     _relayout(
       width: width,
       without: store.laidOutWithout,
-      transition: store.transition,
+      transition: _laidOut?.transition,
     );
   }
 
@@ -101,14 +102,15 @@ class ScoreViewController {
 
   // The transition ran its course: hidden parts leave the layout.
   void settleParts() {
-    final transition = store.transition;
-    if (transition == null) {
+    final laidOut = _laidOut;
+    final transition = laidOut?.transition;
+    if (laidOut == null || transition == null) {
       return;
     }
     if (transition.hiding) {
       return _settle(store.options);
     }
-    store.update(transition: () => null, collapses: const []);
+    store.update(state: _laidOutState(laidOut.layout, null));
   }
 
   // Where the playhead is, drawn on the sheet.
@@ -124,16 +126,17 @@ class ScoreViewController {
     ScorePlayhead playhead, {
     SidewaysViewportEntity? sideways,
   }) {
-    final layout = store.layout;
     final timing = store.timing;
-    if (layout == null ||
+    final state = store.state;
+    if (state is! ScoreViewStoreLaidOutState ||
         timing == null ||
         !playhead.playing ||
         !store.options.follow) {
       return null;
     }
     final quarters = timing.quartersAt(playhead.seconds);
-    if (store.options.horizontal) {
+    final layout = state.layout;
+    if (state is ScoreViewStoreLineState) {
       return _followSideways(layout.systems.single, quarters, sideways);
     }
     final i = layout.systemAt(quarters);
@@ -147,7 +150,9 @@ class ScoreViewController {
   // The time at `dx` pixels across line `system`, or null off the music.
   Duration? seekAt(int system, double dx) {
     final timing = store.timing;
-    final q = store.layout?.systems.elementAtOrNull(system)?.quartersNear(dx);
+    final q = _laidOut?.layout.systems
+        .elementAtOrNull(system)
+        ?.quartersNear(dx);
     if (timing == null || q == null) {
       return null;
     }
@@ -174,7 +179,7 @@ class ScoreViewController {
   }
 
   PlaybackFrameEntity _frame(ScorePlayhead playhead) {
-    final layout = store.layout;
+    final layout = _laidOut?.layout;
     final timing = store.timing;
     final t = playhead.seconds;
     if (layout == null || timing == null || (t <= 0 && !playhead.playing)) {
@@ -265,25 +270,53 @@ class ScoreViewController {
       options: options,
       width: width,
       laidOutWithout: without,
-      layout: () => layout,
-      transition: () => transition,
-      collapses: layout == null ? const [] : _collapses(layout, transition),
+      state: switch (layout) {
+        null => const ScoreViewStoreState.initial(),
+        final ScoreLayout laid when laid.score.staves.isEmpty =>
+          const ScoreViewStoreState.allHidden(),
+        final ScoreLayout laid => _laidOutState(
+          laid,
+          transition,
+          line: view.horizontal,
+        ),
+      },
     );
   }
 
   void _updateTransition(
     PartsTransitionEntity Function(PartsTransitionEntity t) change,
   ) {
-    final transition = store.transition;
-    if (transition == null) {
+    final laidOut = _laidOut;
+    final transition = laidOut?.transition;
+    if (laidOut == null || transition == null) {
       return;
     }
-    final next = change(transition);
-    final layout = store.layout;
-    store.update(
-      transition: () => next,
-      collapses: layout == null ? const [] : _collapses(layout, next),
-    );
+    store.update(state: _laidOutState(laidOut.layout, change(transition)));
+  }
+
+  ScoreViewStoreLaidOutState? get _laidOut => switch (store.state) {
+    final ScoreViewStoreLaidOutState state => state,
+    _ => null,
+  };
+
+  // A line or lines, as given, else as it is now.
+  ScoreViewStoreLaidOutState _laidOutState(
+    ScoreLayout layout,
+    PartsTransitionEntity? transition, {
+    bool? line,
+  }) {
+    final collapses = _collapses(layout, transition);
+    return line ?? store.state is ScoreViewStoreLineState
+        ? ScoreViewStoreLineState(
+            layout: layout,
+            transition: transition,
+            collapses: collapses,
+          )
+        : ScoreViewStoreLinesState(
+            layout: layout,
+            transition: transition,
+            collapses: collapses,
+          );
   }
 
   static List<CollapseEntity?> _collapses(

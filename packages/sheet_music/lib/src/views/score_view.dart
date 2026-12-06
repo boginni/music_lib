@@ -4,15 +4,16 @@ import '../components/score_all_hidden_component.dart';
 import '../components/score_line_component.dart';
 import '../components/score_lines_component.dart';
 import '../controllers/score_view_controller.dart';
+import '../controllers/score_view_store_state.dart';
 import '../entities/parts_transition_entity.dart';
 import '../entities/score_colors.dart';
 import '../entities/score_marker_entity.dart';
 import '../entities/score_playhead.dart';
 import '../entities/scroll_target_entity.dart';
 
-// Shows what ScoreViewController puts in its stores. Holds only plumbing:
-// the animation that moves parts in and out, the sideways scroll and a key
-// per line; it passes the playhead, the width and taps to the controller.
+// Shows what ScoreViewController puts in its stores. Keeps only the
+// animation that moves parts in and out, driven by the store's transition;
+// it passes the playhead, the width and taps to the controller.
 class ScoreView extends StatefulWidget {
   const ScoreView({
     super.key,
@@ -45,8 +46,6 @@ class _ScoreViewState extends State<ScoreView>
     vsync: this,
     duration: PartsTransitionEntity.duration,
   );
-  final _sideways = ScrollController();
-  final _lineKeys = <GlobalKey>[];
 
   @override
   void initState() {
@@ -56,6 +55,12 @@ class _ScoreViewState extends State<ScoreView>
       ..addStatusListener(_onPartsDone);
     controller.store.addListener(_onStore);
     widget.playhead.addListener(_onPlayhead);
+    // Built again mid-way: carry on from where the store says it got to.
+    if (controller.store.state case ScoreViewStoreLaidOutState(
+      transition: final t?,
+    ) when t.started) {
+      _parts.forward(from: t.time);
+    }
   }
 
   @override
@@ -76,7 +81,6 @@ class _ScoreViewState extends State<ScoreView>
     controller.store.removeListener(_onStore);
     widget.playhead.removeListener(_onPlayhead);
     _parts.dispose();
-    _sideways.dispose();
     super.dispose();
   }
 
@@ -89,7 +93,10 @@ class _ScoreViewState extends State<ScoreView>
   }
 
   void _onStore() {
-    final transition = controller.store.transition;
+    final transition = switch (controller.store.state) {
+      ScoreViewStoreLaidOutState(:final transition) => transition,
+      _ => null,
+    };
     if (transition == null) {
       _parts.stop();
     } else if (!transition.started) {
@@ -100,21 +107,22 @@ class _ScoreViewState extends State<ScoreView>
   }
 
   void _onPlayhead() {
+    final sideways = controller.store.sideways;
     controller.showPlayhead(widget.playhead);
     final target = controller.follow(
       widget.playhead,
-      sideways: _sideways.hasClients
+      sideways: sideways.hasClients
           ? SidewaysViewportEntity(
-              offset: _sideways.position.pixels,
-              extent: _sideways.position.viewportDimension,
-              maxOffset: _sideways.position.maxScrollExtent,
-              moving: _sideways.position.isScrollingNotifier.value,
+              offset: sideways.position.pixels,
+              extent: sideways.position.viewportDimension,
+              maxOffset: sideways.position.maxScrollExtent,
+              moving: sideways.position.isScrollingNotifier.value,
             )
           : null,
     );
     switch (target) {
       case ScrollToSystemEntity(:final index):
-        final context = _lineKey(index).currentContext;
+        final context = controller.store.lineKey(index).currentContext;
         if (context != null) {
           Scrollable.ensureVisible(
             context,
@@ -124,7 +132,7 @@ class _ScoreViewState extends State<ScoreView>
           );
         }
       case ScrollSidewaysEntity(:final offset):
-        _sideways.animateTo(
+        sideways.animateTo(
           offset,
           duration: const Duration(milliseconds: 350),
           curve: Curves.easeOut,
@@ -139,13 +147,6 @@ class _ScoreViewState extends State<ScoreView>
     }
   }
 
-  GlobalKey _lineKey(int system) {
-    while (_lineKeys.length <= system) {
-      _lineKeys.add(GlobalKey());
-    }
-    return _lineKeys[system];
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -155,42 +156,37 @@ class _ScoreViewState extends State<ScoreView>
             controller.resize(constraints.maxWidth);
           }
         });
-        return ListenableBuilder(
-          listenable: controller.store,
-          builder: (context, child) {
+        return ValueListenableBuilder(
+          valueListenable: controller.store,
+          builder: (context, state, child) {
             final store = controller.store;
-            final layout = store.layout;
-            if (layout == null) {
-              return const SizedBox.shrink();
-            }
-            if (store.allHidden) {
-              return ScoreAllHiddenComponent(
+            return switch (state) {
+              ScoreViewStoreInitialState() => const SizedBox.shrink(),
+              ScoreViewStoreAllHiddenState() => ScoreAllHiddenComponent(
                 text: widget.allHiddenText,
                 colors: widget.colors,
-              );
-            }
-            if (store.options.horizontal) {
-              return ScoreLineComponent(
-                layout: layout,
-                collapse: store.collapseOf(0),
-                scroll: _sideways,
+              ),
+              ScoreViewStoreLineState() => ScoreLineComponent(
+                layout: state.layout,
+                collapse: state.collapseOf(0),
+                scroll: store.sideways,
                 colors: widget.colors,
                 playback: controller.playback,
                 noteNames: store.options.noteNames,
                 markers: widget.markers,
                 onTapAt: (dx) => _onSeek(0, dx),
-              );
-            }
-            return ScoreLinesComponent(
-              layout: layout,
-              collapseOf: store.collapseOf,
-              lineKeys: _lineKey,
-              colors: widget.colors,
-              playback: controller.playback,
-              noteNames: store.options.noteNames,
-              markers: widget.markers,
-              onTapAt: _onSeek,
-            );
+              ),
+              ScoreViewStoreLinesState() => ScoreLinesComponent(
+                layout: state.layout,
+                collapseOf: state.collapseOf,
+                lineKeys: store.lineKey,
+                colors: widget.colors,
+                playback: controller.playback,
+                noteNames: store.options.noteNames,
+                markers: widget.markers,
+                onTapAt: _onSeek,
+              ),
+            };
           },
         );
       },

@@ -9,6 +9,11 @@ void main() {
   late ScorePlaybackStore playback;
   late ScoreViewController controller;
 
+  ScoreViewStoreLaidOutState? laidOut() => switch (store.state) {
+    final ScoreViewStoreLaidOutState state => state,
+    _ => null,
+  };
+
   void hide(Set<String> parts) => controller.setOptions(
     store.options.copyWith(hiddenParts: parts),
   );
@@ -25,17 +30,17 @@ void main() {
     'when the width is known '
     'then it is laid out for it, and not again for the same width',
     () {
-      expect(store.layout, isNull);
+      expect(store.state, isA<ScoreViewStoreInitialState>());
 
       controller.resize(800);
-      final layout = store.layout;
+      final layout = laidOut()?.layout;
       expect(layout?.width, 800);
 
       controller.resize(800);
-      expect(store.layout, same(layout));
+      expect(laidOut()?.layout, same(layout));
 
       controller.resize(600);
-      expect(store.layout?.width, 600);
+      expect(laidOut()?.layout.width, 600);
     },
   );
 
@@ -48,8 +53,8 @@ void main() {
         ..resize(800)
         ..load(scoreFixture(bars: 4), timingFixture);
 
-      expect(store.layout?.width, 800);
-      expect(store.layout?.score.bars, 4);
+      expect(laidOut()?.layout.width, 800);
+      expect(laidOut()?.layout.score.bars, 4);
     },
   );
 
@@ -61,23 +66,23 @@ void main() {
       controller.resize(800);
       hide({'piano'});
 
-      final moving = store;
+      final moving = laidOut()!;
       expect(moving.transition?.hiding, isTrue);
-      expect(moving.laidOutWithout, isEmpty);
-      expect(moving.layout?.score.staves, hasLength(3));
+      expect(store.laidOutWithout, isEmpty);
+      expect(moving.layout.score.staves, hasLength(3));
 
       controller.moveParts(0.2);
-      final fading = store.collapseOf(0)!;
+      final fading = laidOut()!.collapseOf(0)!;
       expect(fading.fade, greaterThan(0));
       expect(fading.shrink, 0);
 
       controller.moveParts(0.9);
-      expect(store.collapseOf(0)!.shrink, greaterThan(0));
+      expect(laidOut()!.collapseOf(0)!.shrink, greaterThan(0));
 
       controller.settleParts();
-      expect(store.transition, isNull);
+      expect(laidOut()?.transition, isNull);
       expect(store.laidOutWithout, {'piano'});
-      expect(store.layout?.score.staves, hasLength(1));
+      expect(laidOut()?.layout.score.staves, hasLength(1));
     },
   );
 
@@ -89,17 +94,17 @@ void main() {
         ..resize(800)
         ..setOptions(const ScoreViewOptionsEntity(hiddenParts: {'piano'}))
         ..settleParts();
-      expect(store.layout?.score.staves, hasLength(1));
+      expect(laidOut()?.layout.score.staves, hasLength(1));
 
       hide({});
-      expect(store.layout?.score.staves, hasLength(3));
-      expect(store.collapseOf(0)!.shrink, 1);
+      expect(laidOut()?.layout.score.staves, hasLength(3));
+      expect(laidOut()!.collapseOf(0)!.shrink, 1);
 
       controller.moveParts(1);
-      expect(store.collapseOf(0)!.fade, 0);
+      expect(laidOut()!.collapseOf(0)!.fade, 0);
       controller.settleParts();
-      expect(store.transition, isNull);
-      expect(store.collapses, isEmpty);
+      expect(laidOut()?.transition, isNull);
+      expect(laidOut()?.collapses, isEmpty);
     },
   );
 
@@ -110,8 +115,22 @@ void main() {
       controller.resize(800);
       hide(partsFixture.toSet());
 
-      expect(store.transition, isNull);
-      expect(store.allHidden, isTrue);
+      expect(store.state, isA<ScoreViewStoreAllHiddenState>());
+    },
+  );
+
+  test(
+    'given a laid-out score '
+    'when it is set to one line and back '
+    'then it is a line, then lines again',
+    () {
+      controller
+        ..resize(800)
+        ..setOptions(store.options.copyWith(horizontal: true));
+      expect(store.state, isA<ScoreViewStoreLineState>());
+
+      controller.setOptions(store.options.copyWith(horizontal: false));
+      expect(store.state, isA<ScoreViewStoreLinesState>());
     },
   );
 
@@ -123,8 +142,8 @@ void main() {
         ..resize(800)
         ..setOptions(store.options.copyWith(staffSpace: 12));
 
-      expect(store.layout?.sp, 12);
-      expect(store.transition, isNull);
+      expect(laidOut()?.layout.sp, 12);
+      expect(laidOut()?.transition, isNull);
     },
   );
 
@@ -177,7 +196,7 @@ void main() {
       'when it moves to another line '
       'then follow asks once to scroll to it',
       () {
-        final layout = store.layout!;
+        final layout = laidOut()!.layout;
         final second = layout.systems[1];
         final playhead = FakePlayhead(
           seconds: timingFixture.secondsAt(second.startQ + 0.1),
@@ -205,7 +224,7 @@ void main() {
       'given a tap on the music '
       'then it seeks to the time under it',
       () {
-        final system = store.layout!.systems.first;
+        final system = laidOut()!.layout.systems.first;
         final at = controller.seekAt(0, system.cursorX(2));
 
         expect(at, isNotNull);
@@ -229,13 +248,13 @@ void main() {
           hiddenStaves: {1, 2},
         ),
       );
-      expect(store.layout?.score.staves.map((s) => s.clef), [
+      expect(laidOut()?.layout.score.staves.map((s) => s.clef), [
         ClefEntity.treble,
       ]);
-      expect(store.transition, isNull);
+      expect(laidOut()?.transition, isNull);
 
       controller.setOptions(store.options.copyWith(hiddenStaves: {}));
-      expect(store.layout?.score.staves, hasLength(3));
+      expect(laidOut()?.layout.score.staves, hasLength(3));
     },
   );
 }
