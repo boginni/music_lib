@@ -216,4 +216,26 @@ void main() {
       },
     );
   });
+
+  test(
+    'given a laid-out grand staff and a bass '
+    'when the bass clefs are hidden and shown again '
+    'then only the treble staff is laid out, then all of them, with no fade',
+    () {
+      controller.resize(800);
+
+      controller.setOptions(
+        store.options.copyWith(
+          hiddenClefs: {ClefEntity.bass, ClefEntity.bass8vb},
+        ),
+      );
+      expect(store.layout?.score.staves.map((s) => s.clef), [
+        ClefEntity.treble,
+      ]);
+      expect(store.transition, isNull);
+
+      controller.setOptions(store.options.copyWith(hiddenClefs: {}));
+      expect(store.layout?.score.staves, hasLength(3));
+    },
+  );
 }

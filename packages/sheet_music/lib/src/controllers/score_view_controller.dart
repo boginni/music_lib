@@ -55,7 +55,11 @@ class ScoreViewController {
       return _settle(options);
     }
     if (hiding.isNotEmpty) {
-      if (score.withoutParts(after).staves.isEmpty) {
+      if (score
+          .withoutParts(after)
+          .withoutClefs(options.hiddenClefs)
+          .staves
+          .isEmpty) {
         return _settle(options); // nothing left to close the gap around
       }
       // Fade out on the layout that still has them, then drop them.
@@ -247,7 +251,7 @@ class ScoreViewController {
     final layout = shown == null || across == null
         ? null
         : ScoreLayout.compute(
-            shown.withoutParts(without),
+            shown.withoutParts(without).withoutClefs(view.hiddenClefs),
             across,
             sp: view.staffSpace,
             noteNames: view.noteNames != null,

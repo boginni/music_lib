@@ -1,13 +1,14 @@
 import 'package:sheet_music/sheet_music.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-ScoreStaffEntity _staff(String part) => ScoreStaffEntity(
-  part: part,
-  name: part,
-  abbreviation: part,
-  clef: ClefEntity.treble,
-  measures: const [],
-);
+ScoreStaffEntity _staff(String part, [ClefEntity clef = ClefEntity.treble]) =>
+    ScoreStaffEntity(
+      part: part,
+      name: part,
+      abbreviation: part,
+      clef: clef,
+      measures: const [],
+    );
 
 void main() {
   const score = ScoreEntity(
@@ -49,6 +50,36 @@ void main() {
       ]);
       expect(full.withoutParts({}), same(full));
       expect(full.withoutParts({'voice', 'piano', 'bass'}).staves, isEmpty);
+    },
+  );
+
+  test(
+    'given a grand staff beside a treble part '
+    'when the treble clef is left out '
+    'then every treble staff goes, whatever its part, and the groups follow',
+    () {
+      final full = ScoreEntity(
+        sharps: score.sharps,
+        beatsPerBar: score.beatsPerBar,
+        bars: score.bars,
+        staves: [
+          _staff('violin'),
+          _staff('piano'),
+          _staff('piano', ClefEntity.bass),
+        ],
+        groups: const [
+          [0],
+          [1, 2],
+        ],
+      );
+
+      final shown = full.withoutClefs({ClefEntity.treble});
+
+      expect(shown.staves.map((s) => s.clef), [ClefEntity.bass]);
+      expect(shown.groups, [
+        [0],
+      ]);
+      expect(full.withoutClefs({}), same(full));
     },
   );
 }
