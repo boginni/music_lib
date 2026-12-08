@@ -21,6 +21,7 @@ class SynthTrackCardWidget extends StatelessWidget {
     this.shown,
     this.onShow,
     this.action,
+    this.instrumentPicker,
   });
 
   final MixTrackEntity track;
@@ -35,6 +36,10 @@ class SynthTrackCardWidget extends StatelessWidget {
   final bool? shown;
   final ValueChanged<bool>? onShow;
   final Widget? action;
+
+  // Shown instead of the instrument dropdown, for an app with its own way to
+  // pick a sound (several SoundFonts, banks, families).
+  final Widget? instrumentPicker;
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +149,9 @@ class SynthTrackCardWidget extends StatelessWidget {
                 onSelectionChanged: (s) => onSource(s.first),
               ),
               ?action,
-              if (hasSynth)
+              if (hasSynth && instrumentPicker != null)
+                instrumentPicker!
+              else if (hasSynth)
                 SynthInstrumentDropdownWidget(
                   offered: offered,
                   program: known ? track.program : null,

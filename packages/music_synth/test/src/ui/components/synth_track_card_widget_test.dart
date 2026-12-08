@@ -88,4 +88,35 @@ void main() {
       expect(find.byType(SynthInstrumentDropdownWidget), findsNothing);
     },
   );
+
+  testWidgets(
+    'given an app with its own sound picker '
+    'when the card is shown '
+    'then the picker stands where the instrument dropdown would',
+    (tester) async {
+      await pump(
+        tester,
+        SynthTrackCardWidget(
+          track: MixTrackEntity(
+            id: 'violin',
+            name: 'Violin',
+            notes: Float64List(3),
+            program: 40,
+          ),
+          name: 'Violin',
+          instruments: const [
+            SynthInstrumentEntity(program: 40, name: 'Violin (GM)'),
+          ],
+          texts: mixerTexts,
+          instrumentPicker: const Text('My sounds'),
+          onSource: (_) {},
+          onVolume: (_) {},
+          onInstrument: (_) {},
+        ),
+      );
+
+      expect(find.text('My sounds'), findsOneWidget);
+      expect(find.byType(SynthInstrumentDropdownWidget), findsNothing);
+    },
+  );
 }

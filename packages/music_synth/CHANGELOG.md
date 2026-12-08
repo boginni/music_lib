@@ -11,6 +11,8 @@
 - Added `GeneralMidiInstrumentEnum.ofName`, the program an instrument's name stands
   for, in English or Portuguese (moved from `vaibe_piano`'s `GeneralMidiProgramModel`).
 - Added `SynthInstrumentEntity.bank` (default 0), part of its equality.
+- Added `SynthTrackCardWidget.instrumentPicker`: a widget shown instead of the
+  instrument dropdown.
 
 ## 0.0.1
 
