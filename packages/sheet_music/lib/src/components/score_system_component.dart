@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/score_trace_store.dart';
 import '../controllers/score_playback_store.dart';
 import '../entities/collapse_entity.dart';
 import '../entities/score_colors.dart';
@@ -7,6 +8,7 @@ import '../entities/score_marker_entity.dart';
 import '../layout/score_layout.dart';
 import 'painters/collapsing_painter.dart';
 import 'painters/markers_painter.dart';
+import 'painters/traces_painter.dart';
 import 'painters/playback_painter.dart';
 import 'painters/system_painter.dart';
 
@@ -22,6 +24,7 @@ class ScoreSystemComponent extends StatelessWidget {
     required this.onTapAt,
     this.noteNames,
     this.markers = const [],
+    this.traces,
   });
 
   final ScoreLayout layout;
@@ -31,6 +34,9 @@ class ScoreSystemComponent extends StatelessWidget {
   final ScorePlaybackStore playback;
   final List<String>? noteNames;
   final List<ScoreMarkerEntity> markers;
+
+  // Strokes drawn over the notes, as they are played; none when null.
+  final ScoreTraceStore? traces;
 
   // Pixels across the line.
   final ValueChanged<double> onTapAt;
@@ -75,6 +81,21 @@ class ScoreSystemComponent extends StatelessWidget {
                 fadeBands: false,
               ),
             ),
+            if (traces case final traces?)
+              CustomPaint(
+                painter: CollapsingPainter(
+                  TracesPainter(
+                    layout: layout,
+                    index: index,
+                    traces: traces,
+                    colors: colors,
+                  ),
+                  collapse,
+                  colors.paper,
+                  fadeBands: false,
+                  repaint: traces,
+                ),
+              ),
             CustomPaint(
               painter: CollapsingPainter(
                 PlaybackPainter(

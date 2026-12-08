@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/score_trace_store.dart';
 import '../components/score_all_hidden_component.dart';
 import '../components/score_line_component.dart';
 import '../components/score_lines_component.dart';
@@ -23,6 +24,7 @@ class ScoreView extends StatefulWidget {
     required this.onSeek,
     required this.allHiddenText,
     this.markers = const [],
+    this.traces,
   });
 
   final ScoreViewController controller;
@@ -33,6 +35,9 @@ class ScoreView extends StatefulWidget {
 
   // Fixed cursors besides the playhead, drawn under it.
   final List<ScoreMarkerEntity> markers;
+
+  // Strokes drawn over the notes, as they are played; none when null.
+  final ScoreTraceStore? traces;
 
   @override
   State<ScoreView> createState() => _ScoreViewState();
@@ -174,6 +179,7 @@ class _ScoreViewState extends State<ScoreView>
                 playback: controller.playback,
                 noteNames: store.options.noteNames,
                 markers: widget.markers,
+                traces: widget.traces,
                 onTapAt: (dx) => _onSeek(0, dx),
               ),
               ScoreViewStoreLinesState() => ScoreLinesComponent(
@@ -184,6 +190,7 @@ class _ScoreViewState extends State<ScoreView>
                 playback: controller.playback,
                 noteNames: store.options.noteNames,
                 markers: widget.markers,
+                traces: widget.traces,
                 onTapAt: _onSeek,
               ),
             };

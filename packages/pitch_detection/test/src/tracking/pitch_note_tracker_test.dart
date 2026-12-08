@@ -62,4 +62,34 @@ void main() {
     expect(tracker.noteOf(452.9), isNull);
     expect(tracker.noteOf(441), 69);
   });
+
+  test('given one long A held, with short dropouts and vibrato '
+      'when it waits longer before letting go and holds near the note '
+      'then it is heard as one note, not struck again and again', () {
+    final tracker = PitchNoteTracker(releaseAfter: 4, holdCents: 100);
+    // 50 cents sharp, halfway to A#: no note to start, near enough to hold
+    // the A.
+    const wide = 452.9;
+
+    expect(
+      heard(tracker, [
+        a4, a4, null, null, a4, a4, wide, wide, a4, null, null, null, a4, //
+      ]),
+      ['+69'],
+    );
+    expect(heard(tracker, [null, null, null, null]), ['-69']);
+    expect(heard(tracker, [a4, a4]), ['+69']);
+  });
+
+  test('given the defaults '
+      'when a held A drops out for two windows '
+      'then it ends and starts again, as before', () {
+    final tracker = PitchNoteTracker();
+
+    expect(heard(tracker, [a4, a4, null, null, a4, a4]), [
+      '+69',
+      '-69',
+      '+69',
+    ]);
+  });
 }

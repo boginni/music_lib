@@ -16,3 +16,32 @@ Uint8List sinePcm16(
 
   return bytes.buffer.asUint8List();
 }
+
+// A tone of `frequency` with the given amplitude per harmonic (the first is
+// the fundamental), and white noise of `noise` amplitude.
+Uint8List tonePcm16(
+  double frequency,
+  List<double> harmonics, {
+  int sampleRate = 44100,
+  int sampleCount = 2048,
+  double noise = 0,
+  int seed = 1,
+}) {
+  final random = Random(seed);
+  final bytes = ByteData(sampleCount * 2);
+
+  for (var i = 0; i < sampleCount; i++) {
+    var value = 0.0;
+    for (final (h, amplitude) in harmonics.indexed) {
+      value += amplitude * sin(2 * pi * frequency * (h + 1) * i / sampleRate);
+    }
+    value += noise * (random.nextDouble() * 2 - 1);
+    bytes.setInt16(
+      i * 2,
+      (value.clamp(-1.0, 1.0) * 32767).round(),
+      Endian.little,
+    );
+  }
+
+  return bytes.buffer.asUint8List();
+}

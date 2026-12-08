@@ -1,5 +1,5 @@
 name: pitch_detection
-description: "Detects the pitch of PCM16 audio by autocorrelation and names it: pitch class, octave and cents."
+description: "Detects the pitch of PCM16 audio (autocorrelation or McLeod), cleans the readings and names them: pitch class, octave and cents."
 version: 0.0.1
 publish_to: 'none'
 

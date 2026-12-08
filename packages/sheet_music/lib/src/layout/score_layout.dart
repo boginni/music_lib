@@ -4,6 +4,9 @@ import '../entities/clef_enum.dart';
 import '../entities/score_entity.dart';
 import '../entities/score_marker_entity.dart';
 import '../entities/score_marker_kind_enum.dart';
+import '../entities/score_trace_entity.dart';
+import '../entities/score_trace_placement_enum.dart';
+import 'package:flutter/painting.dart' show Offset;
 
 // Where everything of a ScoreEntity goes at a given width. All lengths are in
 // pixels; sp (one staff space, the gap between two staff lines) sets the
@@ -82,6 +85,101 @@ class ScoreLayout {
       ScoreMarkerKindEnum.end => 1,
     };
     return line.cursorX(q) + side * markerGap * sp;
+  }
+
+  // The stretches of `trace` on line `system`, as points: across at their
+  // time, up and down from the note's head by how far off it they are.
+  // None when it is on another line, or its part has no staff here.
+  List<List<Offset>> tracePaths(int system, ScoreTraceEntity trace) {
+    final line = systems[system];
+    final points = trace.points;
+    // Points run in time: a stroke wholly on other lines is skipped whole.
+    if (points.isEmpty ||
+        points.last.$1 < line.startQ ||
+        points.first.$1 >= line.endQ) {
+      return const [];
+    }
+    final staff = traceStaff(trace);
+    if (staff == null) {
+      return const [];
+    }
+    final clef = score.staves[staff].clef;
+    final top = line.staffTops[staff] + 4 * sp;
+    // At the head of the note nearest its pitch, bent from it by at most a
+    // quarter tone: a stroke moving to the next note reaches that note's
+    // head instead of overshooting it at the bend's scale.
+    double y(double cents) {
+      final pitch = trace.note + cents / 100;
+      if (trace.placement == ScoreTracePlacementEnum.pitch) {
+        final below = pitch.floor();
+        final above = pitch - below;
+        final position =
+            tracePosition(below) +
+            (tracePosition(below + 1) - tracePosition(below)) * above;
+        return top - (position - clef.bottomLine) * sp / 2;
+      }
+      final nearest = pitch.round();
+      final position =
+          traceDiatonic(nearest, sharps: score.sharps) - clef.bottomLine;
+      return top - position * sp / 2 - (pitch - nearest) * trace.semitone * sp;
+    }
+
+    final paths = <List<Offset>>[];
+    var path = <Offset>[];
+    for (final (q, cents) in points) {
+      if (q < line.startQ || q >= line.endQ) {
+        if (path.isNotEmpty) {
+          paths.add(path);
+          path = [];
+        }
+        continue;
+      }
+      path.add(
+        Offset(line.cursorX(q), y(cents)),
+      );
+    }
+    if (path.isNotEmpty) {
+      paths.add(path);
+    }
+    return paths;
+  }
+
+  // The staff of the trace's part (of any part when it has none) on which
+  // its note sits nearest the middle line; null when there is none.
+  int? traceStaff(ScoreTraceEntity trace) {
+    int? best;
+    var bestDistance = double.infinity;
+    for (final (i, staff) in score.staves.indexed) {
+      if (staff.clef == ClefEnum.percussion ||
+          (trace.part != null && staff.part != trace.part)) {
+        continue;
+      }
+      final position =
+          traceDiatonic(trace.note, sharps: score.sharps) -
+          staff.clef.bottomLine;
+      final distance = (position - 4).abs().toDouble();
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  // A MIDI note's place on the staff in white-key steps (C4 = 28), a black
+  // key halfway between its neighbours.
+  static double tracePosition(int note) {
+    const steps = <double>[0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6];
+    return (note ~/ 12 - 1) * 7 + steps[note % 12];
+  }
+
+  // A MIDI note's white-key index (C4 = 28), a black key spelt as the key
+  // signature leans: sharp up from below, flat down from above.
+  static int traceDiatonic(int note, {required int sharps}) {
+    const bySharps = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+    const byFlats = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
+    final step = (sharps >= 0 ? bySharps : byFlats)[note % 12];
+    return (note ~/ 12 - 1) * 7 + step;
   }
 
   // Staff spaces from a notehead to a marker beside it: clear of the head

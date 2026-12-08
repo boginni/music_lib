@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/score_trace_store.dart';
 import '../controllers/score_playback_store.dart';
 import '../entities/collapse_entity.dart';
 import '../entities/score_colors.dart';
@@ -19,6 +20,7 @@ class ScoreLinesComponent extends StatelessWidget {
     required this.onTapAt,
     this.noteNames,
     this.markers = const [],
+    this.traces,
   });
 
   final ScoreLayout layout;
@@ -30,6 +32,9 @@ class ScoreLinesComponent extends StatelessWidget {
   final ScorePlaybackStore playback;
   final List<String>? noteNames;
   final List<ScoreMarkerEntity> markers;
+
+  // Strokes drawn over the notes, as they are played; none when null.
+  final ScoreTraceStore? traces;
   final void Function(int system, double dx) onTapAt;
 
   @override
@@ -47,6 +52,7 @@ class ScoreLinesComponent extends StatelessWidget {
             playback: playback,
             noteNames: noteNames,
             markers: markers,
+            traces: traces,
             onTapAt: (dx) => onTapAt(i, dx),
           ),
       ],

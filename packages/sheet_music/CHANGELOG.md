@@ -1,5 +1,17 @@
 ## Unreleased
 
+- `ScoreTraceEntity`, `ScoreTraceStore` and `ScoreView.traces` (default none): strokes
+  drawn over the notes as they are played, through time, at the note's height and
+  bent up or down by its cents (a semitone per `semitone` staff spaces), on the
+  staff of `part` where the note sits best, in `color` or else the part's
+  color (the sounding color without a part). The store repaints them without
+  building the sheet again. `ScoreLayout.tracePaths`, `traceStaff` and
+  `traceDiatonic` place them: each point at the head of the note nearest its
+  pitch, bent from it by its cents, so a stroke can run through several notes;
+  or, with `placement: ScoreTracePlacementEnum.pitch`, at the pitch itself,
+  linear between the notes' places (`tracePosition`). `smooth: false` joins the
+  points with straight lines instead of a curve. A stroke is drawn as a smooth curve (Catmull-Rom)
+  through its points.
 - **Breaking:** enums end with `Enum`, each in its own file: `ClefEntity` →
   `ClefEnum`, `TieEntity` → `TieEnum`, `ScoreMarkerKind` → `ScoreMarkerKindEnum`.
   Values are unchanged; all are still exported from `sheet_music.dart`.

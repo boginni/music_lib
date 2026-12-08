@@ -1,19 +1,33 @@
+import 'dart:math' as math;
+
 import '../entities/note_change_entity.dart';
 import '../naming/pitch_class_mapper.dart';
 
 // The notes heard, from the pitch found in each window of sound (null for
 // silence or no clear pitch): a note starts once `confirm` windows in a row
-// agree on it, and ends after `confirm` windows of silence or once another
-// note starts. One note at a time, as a voice or a bowed string plays.
+// agree on it, and ends after `releaseAfter` windows of silence (`confirm`
+// unless given) or once another note starts. A note sounding holds through
+// a pitch up to `holdCents` from it (vibrato, a slide, a bow change), so a
+// long note isn't heard as the same note struck again and again. One note
+// at a time, as a voice or a bowed string plays.
 // It keeps what it has heard so far: one tracker per stream of windows.
 class PitchNoteTracker {
   PitchNoteTracker({
     this.confirm = 2,
+    int? releaseAfter,
     this.maxCents = 40,
+    double? holdCents,
     this.mapper = const PitchClassMapper(),
-  });
+  }) : releaseAfter = releaseAfter ?? confirm,
+       holdCents = holdCents ?? maxCents;
 
   final int confirm;
+
+  // Windows of silence before the note sounding ends.
+  final int releaseAfter;
+
+  // How far from the note sounding a pitch may be and still be that note.
+  final double holdCents;
 
   // Off by more than this from the nearest note, a pitch isn't taken.
   final double maxCents;
@@ -33,7 +47,12 @@ class PitchNoteTracker {
     if (note == null) {
       _candidate = null;
       _agreeing = 0;
-      if (_sounding == null || ++_silent < confirm) {
+      if (_sounding case final sounding?
+          when frequency != null && _holds(frequency, sounding)) {
+        _silent = 0;
+        return NoteChangeEntity.none;
+      }
+      if (_sounding == null || ++_silent < releaseAfter) {
         return NoteChangeEntity.none;
       }
       return release();
@@ -62,6 +81,15 @@ class PitchNoteTracker {
     _sounding = null;
     _silent = 0;
     return NoteChangeEntity(ended: sounding);
+  }
+
+  bool _holds(double frequency, int note) {
+    if (frequency <= 0) {
+      return false;
+    }
+    final expected = 440 * math.pow(2, (note - 69) / 12);
+    final cents = 1200 * math.log(frequency / expected) / math.ln2;
+    return cents.abs() <= holdCents;
   }
 
   // The nearest MIDI note, when the pitch is close enough to it.
