@@ -1,0 +1,1 @@
+enum SynthSoundEnum { soundFont, simple }

@@ -129,4 +129,41 @@ void main() {
       expect(height(tester), lessThan(full));
     },
   );
+
+  testWidgets(
+    'given the score on one line scrolled sideways '
+    'when the view is taken away and built again '
+    'then it is where it was left',
+    (tester) async {
+      final controller =
+          ScoreViewController(
+            store: ScoreViewStore(),
+            playback: ScorePlaybackStore(),
+          )..load(
+            scoreFixture(bars: 12),
+            timingFixture,
+            options: const ScoreViewOptionsEntity(horizontal: true),
+          );
+      Widget sheet() => MaterialApp(
+        home: Scaffold(
+          body: ScoreView(
+            controller: controller,
+            playhead: FakePlayhead(),
+            colors: colorsFixture,
+            onSeek: (_) {},
+            allHiddenText: 'All hidden',
+          ),
+        ),
+      );
+      await tester.pumpWidget(sheet());
+      await tester.pump();
+      controller.store.sideways.jumpTo(200);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(sheet());
+      await tester.pump();
+
+      expect(controller.store.sideways.offset, 200);
+    },
+  );
 }

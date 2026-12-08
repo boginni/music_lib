@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../entities/score_entity.dart';
+import '../../entities/clef_enum.dart';
 import '../../entities/score_colors.dart';
 import '../../layout/score_layout.dart';
 
@@ -403,8 +404,8 @@ class SystemPainter extends CustomPainter {
 
   void _header(Canvas canvas, int s) {
     final staff = score.staves[s];
-    final treble = staff.clef == ClefEntity.treble;
-    final percussion = staff.clef == ClefEntity.percussion;
+    final treble = staff.clef == ClefEnum.treble;
+    final percussion = staff.clef == ClefEnum.percussion;
     var x = system.headerX + sp * 0.5;
     if (percussion) {
       // Two thick bars over the middle of the staff.
@@ -440,7 +441,7 @@ class SystemPainter extends CustomPainter {
         color: ink,
         anchor: 0.75,
       );
-      if (staff.clef == ClefEntity.bass8vb) {
+      if (staff.clef == ClefEnum.bass8vb) {
         _text(canvas, '8', x + sp * 1.1, staffY(s, -2.2), sp * 1.2);
       }
     }

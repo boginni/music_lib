@@ -8,7 +8,7 @@ ScoreNoteEntity _note(int step, int alter) => ScoreNoteEntity(
   octave: 4,
   alter: alter,
   accidental: '',
-  tie: TieEntity.none,
+  tie: TieEnum.none,
 );
 
 void main() {

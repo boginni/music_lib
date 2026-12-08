@@ -1,3 +1,6 @@
+import 'clef_enum.dart';
+import 'tie_enum.dart';
+
 class ScoreEntity {
   // Key signature: > 0 sharps, < 0 flats.
   final int sharps;
@@ -43,25 +46,11 @@ class ScoreEntity {
   }
 }
 
-enum ClefEntity {
-  treble,
-  bass,
-
-  // Bass clef sounding an octave lower (bass guitar, contrabass).
-  bass8vb,
-
-  // Unpitched: positions follow the treble staff (kick F4, snare C5).
-  percussion;
-
-  // Diatonic index of the bottom staff line (E4 treble, G2 bass).
-  int get bottomLine => this == treble || this == percussion ? 30 : 18;
-}
-
 class ScoreStaffEntity {
   final String part;
   final String name;
   final String abbreviation;
-  final ClefEntity clef;
+  final ClefEnum clef;
 
   // An empty bar is a whole-bar rest.
   final List<List<ScoreElementEntity>> measures;
@@ -103,8 +92,6 @@ class ScoreElementEntity {
   double get end => start + duration;
 }
 
-enum TieEntity { none, start, stop, continued }
-
 class ScoreNoteEntity {
   // 0..6 = C..B.
   final int step;
@@ -113,7 +100,7 @@ class ScoreNoteEntity {
 
   // Sign to draw: '' | '#' | 'b' | 'n' | '##' | 'bb'.
   final String accidental;
-  final TieEntity tie;
+  final TieEnum tie;
 
   // An x notehead: a cymbal on a percussion staff.
   final bool cross;
@@ -145,8 +132,7 @@ class ScoreNoteEntity {
   // White-key index (C4 = 28): the vertical position on a staff.
   int get diatonic => octave * 7 + step;
 
-  bool get tiesForward => tie == TieEntity.start || tie == TieEntity.continued;
+  bool get tiesForward => tie == TieEnum.start || tie == TieEnum.continued;
 
-  bool get tiedFromBefore =>
-      tie == TieEntity.stop || tie == TieEntity.continued;
+  bool get tiedFromBefore => tie == TieEnum.stop || tie == TieEnum.continued;
 }

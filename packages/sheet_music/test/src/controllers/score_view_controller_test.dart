@@ -249,7 +249,7 @@ void main() {
         ),
       );
       expect(laidOut()?.layout.score.staves.map((s) => s.clef), [
-        ClefEntity.treble,
+        ClefEnum.treble,
       ]);
       expect(laidOut()?.transition, isNull);
 

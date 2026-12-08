@@ -72,7 +72,7 @@ void main() {
           ScoreMarkerEntity(
             quarters: 12,
             color: Color(0xFFFF0000),
-            kind: ScoreMarkerKind.end,
+            kind: ScoreMarkerKindEnum.end,
           ),
         ],
       );

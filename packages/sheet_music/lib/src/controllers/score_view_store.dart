@@ -5,6 +5,7 @@ import '../entities/score_entity.dart';
 import '../entities/score_view_options_entity.dart';
 import '../entities/timing_entity.dart';
 import 'score_view_store_state.dart';
+import 'sideways_scroll_controller.dart';
 
 class ScoreViewStore extends ChangeNotifier
     implements ValueListenable<ScoreViewStoreState> {
@@ -17,7 +18,7 @@ class ScoreViewStore extends ChangeNotifier
   final _lineKeys = <GlobalKey>[];
 
   // The single sideways line's scroll.
-  final sideways = ScrollController();
+  final ScrollController sideways = SidewaysScrollController();
 
   @override
   ScoreViewStoreState get value => _state;

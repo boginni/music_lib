@@ -1,5 +1,10 @@
 ## Unreleased
 
+- **Breaking:** enums end with `Enum`, each in its own file: `ClefEntity` →
+  `ClefEnum`, `TieEntity` → `TieEnum`, `ScoreMarkerKind` → `ScoreMarkerKindEnum`.
+  Values are unchanged; all are still exported from `sheet_music.dart`.
+- `ScoreViewStore.sideways` remembers where it was scrolled: a `ScoreView` built again
+  on the same store starts the single line there instead of at the start.
 - `ScoreViewOptionsEntity.hiddenStaves` (default none) and `ScoreEntity.withoutStaves`:
   the staves at those indices are left out, whatever their part, such as one staff of
   a grand staff. Changing it lays the score out again, without the parts' fade.

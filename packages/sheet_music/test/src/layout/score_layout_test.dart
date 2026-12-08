@@ -83,7 +83,7 @@ void main() {
       final end = ScoreMarkerEntity(
         quarters: at,
         color: color,
-        kind: ScoreMarkerKind.end,
+        kind: ScoreMarkerKindEnum.end,
       );
 
       expect(layout.markerX(0, start), isNull);

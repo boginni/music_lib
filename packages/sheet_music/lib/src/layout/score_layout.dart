@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import '../entities/clef_enum.dart';
 import '../entities/score_entity.dart';
 import '../entities/score_marker_entity.dart';
+import '../entities/score_marker_kind_enum.dart';
 
 // Where everything of a ScoreEntity goes at a given width. All lengths are in
 // pixels; sp (one staff space, the gap between two staff lines) sets the
@@ -76,8 +78,8 @@ class ScoreLayout {
       return null;
     }
     final side = switch (marker.kind) {
-      ScoreMarkerKind.start => -1,
-      ScoreMarkerKind.end => 1,
+      ScoreMarkerKindEnum.start => -1,
+      ScoreMarkerKindEnum.end => 1,
     };
     return line.cursorX(q) + side * markerGap * sp;
   }
@@ -311,7 +313,7 @@ class _Metrics {
   ) {
     var hi = 8;
     var lo = 0;
-    final named = noteNames && staff.clef != ClefEntity.percussion;
+    final named = noteNames && staff.clef != ClefEnum.percussion;
     var rows = 0; // the most names stacked over one chord
     var fingered = 0; // the most fingers stacked over one chord
     for (final bar in bars) {

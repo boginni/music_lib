@@ -40,12 +40,19 @@ A change here can break any of them, so:
     `CHANGELOG.md`, `LICENSE` and barrel file `lib/<package>.dart`.
   - A package never imports an app, or another package's `lib/src`.
   - It bundles the assets it needs (fonts included), so apps need no setup.
-- **Structure,** as in `sheet_music`:
-  - `entities/`: immutable data, value equality where it's compared.
-  - `layout/` or other pure logic: no Flutter widgets, unit-tested.
-  - `controllers/`: stores and `const` controllers.
-  - `components/`: stateless widgets and painters.
-  - `views/`: the widget an app places.
+    The exception is an asset too large to ship twice, such as a SoundFont: the app
+    supplies it through a parameter (`SoundFontSynth.loadSoundFont`).
+- **Structure,** in three layers, as in `music_synth`:
+  - `domain/`: `entities/` (immutable data, value equality where it's compared),
+    `contracts/` (interfaces such as `Synth` and `AudioOutput`), and pure logic
+    (`PcmMixer`). No Flutter widgets, no I/O, unit-tested.
+  - `data/`: what implements the contracts and touches I/O or SDKs (isolates,
+    `Process`, the SoundFont library).
+  - `ui/`: `entities/` (texts and colors the app passes in), `controllers/` (stores
+    and `const` controllers), `components/` (stateless widgets and painters), and
+    `views/` (the widget an app places).
+  - `sheet_music` predates this and still uses the flat `entities/`, `layout/`,
+    `controllers/`, `components/`, `views/`; move it over only when asked.
 - **Stores hold all state. Controllers are `const` and make every decision.**
   - The store holds all state that affects what the user sees or submits: data,
     options, transitions, and any controller (`ScrollController`, `TextEditingController`,
@@ -117,6 +124,8 @@ A change here can break any of them, so:
 - Follow `analysis_options.yaml`.
 - No `///` doc comments or explanatory comments, except for something truly
   non-obvious: a measured threshold, a quirk, a workaround.
+- Enum types end with `Enum` and live in a file named after them: `ScoreMarkerKindEnum` in
+  `score_marker_kind_enum.dart`. Generated code is exempt.
 - Small single-purpose classes; split rather than grow.
 - Tests mirror `lib/` under `test/src/`, are named `given ... when ... then ...`, and
   use fakes from `test/fakes/` and fixtures from `test/fixtures/`.

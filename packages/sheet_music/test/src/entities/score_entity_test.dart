@@ -1,7 +1,7 @@
 import 'package:sheet_music/sheet_music.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-ScoreStaffEntity _staff(String part, [ClefEntity clef = ClefEntity.treble]) =>
+ScoreStaffEntity _staff(String part, [ClefEnum clef = ClefEnum.treble]) =>
     ScoreStaffEntity(
       part: part,
       name: part,
@@ -65,7 +65,7 @@ void main() {
         staves: [
           _staff('violin'),
           _staff('piano'),
-          _staff('piano', ClefEntity.bass),
+          _staff('piano', ClefEnum.bass),
         ],
         groups: const [
           [0],
@@ -76,8 +76,8 @@ void main() {
       final shown = full.withoutStaves({1});
 
       expect(shown.staves.map((s) => (s.part, s.clef)), [
-        ('violin', ClefEntity.treble),
-        ('piano', ClefEntity.bass),
+        ('violin', ClefEnum.treble),
+        ('piano', ClefEnum.bass),
       ]);
       expect(shown.groups, [
         [0],

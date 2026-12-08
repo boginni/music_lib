@@ -8,6 +8,8 @@ Flutter packages shared by the music apps:
 | Package | Holds |
 | --- | --- |
 | `sheet_music` | The score model and timing, its engraving, and `ScoreView` (stores, controller, components) following a `ScorePlayhead`. Bundles the Noto Music font. |
+| `music_synth` | Notes → audio with a General MIDI SoundFont (supplied by the app) or a built-in wavetable synth; the instrument list and `GeneralMidiInstrumentEnum`; mixing tracks (`PcmMixer`); the mixer widgets (sound selector, track cards, instrument dropdown); and `PcmPlayer` streaming to the speakers (PipeWire on Linux). |
+| `pitch_detection` | Pitch from PCM16 audio by autocorrelation, and its name: pitch class, octave, cents. Pure Dart. |
 
 ## Using a package
 

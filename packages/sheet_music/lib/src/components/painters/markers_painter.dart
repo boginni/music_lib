@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../entities/score_marker_entity.dart';
+import '../../entities/score_marker_kind_enum.dart';
 import '../../layout/score_layout.dart';
 
 // The markers on line `index`: a line through its staves, with a flag at
@@ -35,7 +36,7 @@ class MarkersPainter extends CustomPainter {
         Offset(x, bottom),
         paint..strokeWidth = math.max(2, sp * 0.25),
       );
-      final into = marker.kind == ScoreMarkerKind.start ? 1 : -1;
+      final into = marker.kind == ScoreMarkerKindEnum.start ? 1 : -1;
       canvas.drawPath(
         Path()
           ..moveTo(x, top)
