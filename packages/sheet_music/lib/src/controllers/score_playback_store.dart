@@ -12,7 +12,5 @@ class ScorePlaybackStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The line last scrolled to while following; -1 for none yet. Nothing
-  // draws it, so changing it tells no one.
   int followed = -1;
 }

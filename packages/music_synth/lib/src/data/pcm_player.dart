@@ -6,8 +6,6 @@ import '../domain/entities/pcm_format.dart';
 import '../domain/entities/playback_params_entity.dart';
 import '../domain/contracts/audio_output.dart';
 
-// Writes only ~120 ms ahead of what is heard, so changes to what render()
-// returns (a mixer, a mute) are heard almost at once.
 class PcmPlayer {
   PcmPlayer(this.output);
 
@@ -24,7 +22,6 @@ class PcmPlayer {
   int _startFrame = 0;
   int _writtenFrame = 0;
 
-  // Streams render()'s frames to the speakers; returns the output latency.
   Future<Duration> play(PlaybackParamsEntity params) async {
     stop();
     final sink = await output.open();
@@ -39,7 +36,6 @@ class PcmPlayer {
     return sink.latency;
   }
 
-  // Plays one finished buffer from the start.
   Future<Duration> playBuffer(Int16List pcm, {void Function()? onEnd}) {
     final frames = pcm.length ~/ _channels;
     return play(

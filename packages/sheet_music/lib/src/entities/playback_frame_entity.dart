@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import 'note_mark_entity.dart';
 
-// What playback looks like right now: a cursor on one line of the sheet and
-// the notes lit around it.
 class PlaybackFrameEntity {
   const PlaybackFrameEntity({
     required this.system,
@@ -13,7 +11,6 @@ class PlaybackFrameEntity {
 
   static const none = PlaybackFrameEntity(system: -1, quarters: 0);
 
-  // The line the cursor is on; -1 shows no cursor.
   final int system;
 
   final double quarters;

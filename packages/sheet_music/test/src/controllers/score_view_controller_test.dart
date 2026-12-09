@@ -147,6 +147,52 @@ void main() {
     },
   );
 
+  test(
+    'given a laid-out score with options, followed while playing '
+    'when notes are added to it '
+    'then it is laid out again at the same width and options, still followed',
+    () {
+      controller
+        ..resize(800)
+        ..setOptions(store.options.copyWith(fillWithBlankBars: true));
+      controller.follow(FakePlayhead(seconds: 1, playing: true));
+      final followed = playback.followed;
+
+      controller.update(
+        scoreFixture(bars: 12).withElement(0, quarterFixture(48)),
+      );
+
+      expect(laidOut()?.layout.width, 800);
+      expect(laidOut()?.layout.score.bars, 13);
+      expect(store.options.fillWithBlankBars, isTrue);
+      expect(store.timing, timingFixture);
+      expect(playback.followed, followed);
+      expect(
+        controller.follow(FakePlayhead(seconds: 1.1, playing: true)),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'given an empty score filled with blank bars '
+    'when the playhead moves through them '
+    'then the cursor is drawn there',
+    () {
+      controller
+        ..load(
+          emptyScoreFixture(),
+          timingFixture,
+          options: const ScoreViewOptionsEntity(fillWithBlankBars: true),
+        )
+        ..resize(800)
+        ..showPlayhead(FakePlayhead(seconds: 1.5, playing: true));
+
+      expect(playback.frame.system, 0);
+      expect(playback.frame.marks, isEmpty);
+    },
+  );
+
   group('playback', () {
     setUp(() => controller.resize(800));
 
@@ -163,8 +209,6 @@ void main() {
       'given a note just struck '
       'then it is lit, glowing, with its names grown',
       () {
-        // Bar 1 starts at 0.5 s back (lead 0.5): its first note at -0.5 s,
-        // the chord on beat 3 at 0.5 s.
         controller.showPlayhead(FakePlayhead(seconds: 0.55, playing: true));
 
         final frame = playback.frame;
@@ -181,7 +225,6 @@ void main() {
       'given a note just released '
       'then it fades back to ink',
       () {
-        // Bar 2's first note (quarters 4..5) ends at 2 s.
         controller.showPlayhead(FakePlayhead(seconds: 2.1, playing: true));
 
         final fading = playback.frame.marks.where((m) => m.fade > 0);

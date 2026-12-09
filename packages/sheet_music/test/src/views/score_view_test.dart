@@ -29,7 +29,7 @@ void main() {
         ),
       ),
     );
-    // The first frame measures the width; the sheet follows.
+
     await tester.pump();
     return controller;
   }
@@ -53,10 +53,10 @@ void main() {
 
       hide(controller, {piano});
       await tester.pump();
-      // Fading: still taking its room.
+
       await tester.pump(const Duration(milliseconds: 100));
       expect(height(tester), full);
-      // Closing up.
+
       await tester.pump(const Duration(milliseconds: 250));
       final closing = height(tester);
       expect(closing, lessThan(full));

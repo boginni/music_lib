@@ -11,10 +11,6 @@ class ScoreColors {
     this.fontFamily,
   });
 
-  // The sheet from the app's Material scheme, always dark: a pitch-black
-  // page, the notes in a softer light grey (pure white glares on black),
-  // outline-colored staff lines, and the notes sounding now in a vibrant
-  // variant of the primary color, over a faint primary playhead.
   static ScoreColors of(
     ColorScheme scheme,
     List<String> partIds, {
@@ -32,8 +28,7 @@ class ScoreColors {
       ink: sheet.onSurfaceVariant,
       lines: sheet.outline,
       playhead: vibrant.primary,
-      // Dark schemes' primary is a pastel tone; at full saturation it
-      // stands out from the grey notes.
+
       sounding: HSLColor.fromColor(
         vibrant.primary,
       ).withSaturation(1).withLightness(0.66).toColor(),
@@ -88,9 +83,6 @@ ColorScheme sheetScheme(ColorScheme scheme) =>
 
 final _partColors = <(int, int), Color>{};
 
-// The indexth part's color, readable on the black page: the primary
-// seed turned by the golden angle per part (distinct for any number of
-// parts), each the primary of its own dark Material scheme.
 Color partColor(ColorScheme scheme, int index) {
   final seed = scheme.primary;
   return _partColors.putIfAbsent((seed.toARGB32(), index), () {

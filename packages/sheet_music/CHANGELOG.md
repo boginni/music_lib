@@ -1,5 +1,25 @@
 ## Unreleased
 
+- Scores that grow while shown (writing notes in, a procedural play mode):
+  - `ScoreViewController.update(score, {timing})` lays out a changed score in
+    place: width, options, part transitions and the followed line are kept, and
+    the playhead is not reset (unlike `load`).
+  - `ScoreEntity.withElement(staff, element)` returns the score with the element
+    in its bar, in time order, growing `bars` and the staff's measures to hold it.
+  - `ScoreViewOptionsEntity.trailingBars` (default 0) adds that many blank bars
+    after the score, and `fillWithBlankBars` (default false) fills the last line
+    with blank bars (on one line: up to the view's width). Blank bars draw no rest,
+    and the playhead runs through them. `ScoreLayout.compute` takes the same two.
+  - A score with no bars is laid out as one line with its staves (it used to have
+    no lines, which broke the one-line view).
+- Engraved with the Bravura SMuFL font (replaces Noto Music): clefs, noteheads,
+  flags, rests, accidentals, time signatures and the brace are font glyphs placed
+  by Bravura's metadata (stem anchors, glyph boxes), laid out once and cached per
+  painter. Ties are filled tapered curves at SMuFL thickness; stems, ledger and
+  staff lines use Bravura's engraving thicknesses. No API change; the drawing
+  changes, so apps' goldens of the score need updating. The font comes from the new
+  `music_assets` package, a dependency of `sheet_music`; `sheet_music` bundles no
+  fonts of its own.
 - `ScoreTraceEntity`, `ScoreTraceStore` and `ScoreView.traces` (default none): strokes
   drawn over the notes as they are played, through time, at the note's height and
   bent up or down by its cents (a semitone per `semitone` staff spaces), on the

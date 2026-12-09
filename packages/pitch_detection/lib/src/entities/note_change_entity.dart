@@ -1,5 +1,3 @@
-// What a PitchNoteTracker heard change in one window: the MIDI note that
-// ended, the one that started, either or both.
 class NoteChangeEntity {
   const NoteChangeEntity({this.ended, this.started});
 

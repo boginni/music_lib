@@ -8,7 +8,6 @@ import '../entities/score_marker_entity.dart';
 import '../layout/score_layout.dart';
 import 'score_system_component.dart';
 
-// The sheet as lines down the page.
 class ScoreLinesComponent extends StatelessWidget {
   const ScoreLinesComponent({
     super.key,
@@ -26,14 +25,12 @@ class ScoreLinesComponent extends StatelessWidget {
   final ScoreLayout layout;
   final CollapseEntity? Function(int system) collapseOf;
 
-  // One per line, so a line can be scrolled into view.
   final GlobalKey Function(int system) lineKeys;
   final ScoreColors colors;
   final ScorePlaybackStore playback;
   final List<String>? noteNames;
   final List<ScoreMarkerEntity> markers;
 
-  // Strokes drawn over the notes, as they are played; none when null.
   final ScoreTraceStore? traces;
   final void Function(int system, double dx) onTapAt;
 

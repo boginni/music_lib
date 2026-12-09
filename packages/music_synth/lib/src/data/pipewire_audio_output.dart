@@ -5,8 +5,6 @@ import 'dart:typed_data';
 import '../domain/contracts/audio_output.dart';
 import '../domain/entities/pcm_format.dart';
 
-// Linux: PipeWire's pw-play, so no native audio plugin is needed. Other
-// platforms implement AudioOutput with their own player.
 class PipeWireAudioOutput implements AudioOutput {
   const PipeWireAudioOutput();
 
@@ -32,7 +30,6 @@ class _PipeWireSink implements AudioSink {
 
   final Process _process;
 
-  // pw-play's default node latency.
   @override
   Duration get latency => const Duration(milliseconds: 100);
 

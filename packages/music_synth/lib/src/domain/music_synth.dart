@@ -5,7 +5,6 @@ import 'entities/synth_sound_enum.dart';
 import 'entities/synthesize_params_entity.dart';
 import 'contracts/synth.dart';
 
-// Both sounds behind one object: each request says which one plays it.
 class MusicSynth {
   const MusicSynth(this.soundFont, this.simple);
 

@@ -4,8 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_synth/music_synth.dart';
 
-// A General MIDI SoundFont: SOUNDFONT, or the transcriber's next to this
-// repo. Without one these tests are skipped.
 final _soundFont =
     Platform.environment['SOUNDFONT'] ??
     '../../../music_transcriber/packages/app_assets/assets/resources/'

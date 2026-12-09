@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/synth_instrument_entity.dart';
 
-// Picks one of the instruments offered for a part: pass
-// SynthInstrumentEntity.offeredFor(all, percussion: ...).
 class SynthInstrumentDropdownWidget extends StatelessWidget {
   const SynthInstrumentDropdownWidget({
     super.key,
@@ -16,7 +14,6 @@ class SynthInstrumentDropdownWidget extends StatelessWidget {
 
   final List<SynthInstrumentEntity> offered;
 
-  // Null shows the hint (no instrument, or one that isn't offered).
   final int? program;
   final String hint;
   final bool enabled;

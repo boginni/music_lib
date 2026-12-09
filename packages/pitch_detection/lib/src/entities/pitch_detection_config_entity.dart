@@ -18,10 +18,8 @@ class PitchDetectionConfigEntity {
 
   final PitchMethodEnum method;
 
-  // A window less clearly periodic than this has no pitch (0 keeps all).
   final double minClarity;
 
-  // McLeod: the first peak at least this share of the highest is the note.
   final double peakThreshold;
 
   PitchDetectionConfigEntity copyWith({

@@ -67,13 +67,24 @@ void main() {
       'when it waits longer before letting go and holds near the note '
       'then it is heard as one note, not struck again and again', () {
     final tracker = PitchNoteTracker(releaseAfter: 4, holdCents: 100);
-    // 50 cents sharp, halfway to A#: no note to start, near enough to hold
-    // the A.
+
     const wide = 452.9;
 
     expect(
       heard(tracker, [
-        a4, a4, null, null, a4, a4, wide, wide, a4, null, null, null, a4, //
+        a4,
+        a4,
+        null,
+        null,
+        a4,
+        a4,
+        wide,
+        wide,
+        a4,
+        null,
+        null,
+        null,
+        a4,
       ]),
       ['+69'],
     );

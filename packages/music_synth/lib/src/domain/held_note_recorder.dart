@@ -3,17 +3,11 @@ import 'dart:typed_data';
 
 import 'entities/key_sample_entity.dart';
 
-// Sounds that die away are cut once silent; sounds that hold steady (organs,
-// strings, pads) get a seamless loop so they last as long as the key is held.
-// A key held down, recorded from a render callback (mono chunks).
 abstract final class HeldNoteRecorder {
-  // -60 dB below the loudest moment's energy.
   static const double _silence = 1e-6;
 
-  // Two seconds that differ by less than this in loudness count as steady.
   static const double _steadyDb = 2.5;
 
-  // Null when the key makes no sound at all.
   static KeySampleEntity? record(
     void Function(Float32List chunk) render, {
     required int sampleRate,
@@ -23,7 +17,7 @@ abstract final class HeldNoteRecorder {
     final chunk = sampleRate ~/ 2;
     final maxChunks = math.max(1, (maxSeconds * 2).ceil());
     final out = Float32List(maxChunks * chunk);
-    // Mean square of each half second.
+
     final energy = <double>[];
     var peak = 0.0;
 
@@ -39,7 +33,6 @@ abstract final class HeldNoteRecorder {
       energy.add(level);
       peak = math.max(peak, level);
 
-      // Not a sound after a full second: this key is outside the instrument.
       if (peak == 0 && c >= 1) return null;
       if (peak > 0 && level < peak * _silence) {
         return KeySampleEntity(_fadeTail(out, end, sampleRate ~/ 50));
@@ -49,7 +42,7 @@ abstract final class HeldNoteRecorder {
       }
     }
     if (peak == 0) return null;
-    // Still dying away when time ran out: let it fade out gently.
+
     return KeySampleEntity(_fadeTail(out, out.length, sampleRate));
   }
 
@@ -64,8 +57,6 @@ abstract final class HeldNoteRecorder {
     return db.abs() < _steadyDb;
   }
 
-  // Loops roughly the last second, crossfading its tail into the audio just
-  // before its start so the jump back is inaudible.
   static KeySampleEntity _loop(
     Float32List samples,
     int end,
@@ -74,8 +65,7 @@ abstract final class HeldNoteRecorder {
   ) {
     final fade = sampleRate ~/ 4;
     final period = sampleRate / frequency;
-    // A whole number of cycles keeps the two crossfaded stretches in phase,
-    // so they reinforce rather than cancel each other.
+
     final cycles = math.max(1, (sampleRate / period).round());
     final rough = (cycles * period).round();
     final length = _bestLength(

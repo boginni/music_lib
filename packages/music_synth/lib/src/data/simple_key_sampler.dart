@@ -5,8 +5,6 @@ import '../domain/entities/key_sample_entity.dart';
 import '../domain/entities/synth_instrument_entity.dart';
 import 'synth/piano_tone_synthesizer.dart';
 
-// A light synth piano, no SoundFont needed: additive partials, each key
-// dying away as a struck string does.
 class SimpleKeySampler implements KeySampler {
   const SimpleKeySampler();
 
@@ -15,7 +13,6 @@ class SimpleKeySampler implements KeySampler {
   @override
   Future<List<SynthInstrumentEntity>> instruments() async => const [piano];
 
-  // A few seconds of number crunching: kept off the caller's isolate.
   @override
   Future<List<KeySampleEntity?>> keySamples(
     SynthInstrumentEntity instrument, {

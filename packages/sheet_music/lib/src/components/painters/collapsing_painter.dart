@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../entities/collapse_entity.dart';
 
-// Paints `inner` with the collapse's bands faded into the paper, or closed
-// up: the music between them moved up by what closed above it.
 class CollapsingPainter extends CustomPainter {
   CollapsingPainter(
     this.inner,

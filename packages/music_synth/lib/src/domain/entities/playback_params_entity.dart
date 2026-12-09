@@ -11,10 +11,8 @@ class PlaybackParamsEntity {
 
   final int fromFrame;
 
-  // Read on every tick, so the end can move while playing.
   final int Function() endFrame;
 
-  // The PCM of frames from..to, asked for a little ahead of what is heard.
   final Int16List Function(int from, int to) render;
 
   final void Function(int frame) onFrame;

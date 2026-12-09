@@ -6,7 +6,6 @@ import '../../controllers/score_trace_store.dart';
 import '../../entities/score_colors.dart';
 import '../../layout/score_layout.dart';
 
-// The strokes of `traces` on line `index`, repainted as they grow.
 class TracesPainter extends CustomPainter {
   TracesPainter({
     required this.layout,
@@ -49,9 +48,6 @@ class TracesPainter extends CustomPainter {
     }
   }
 
-  // A Catmull-Rom curve through every point: each stretch leaves a point
-  // heading from the one before it towards the one after, so the stroke
-  // flows through a spike instead of turning a corner at it.
   static Path _smooth(List<Offset> points) {
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 0; i < points.length - 1; i++) {

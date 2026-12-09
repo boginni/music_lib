@@ -11,13 +11,9 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  music_assets:
+    path: ../music_assets
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
-flutter:
-  fonts:
-    - family: NotoMusic
-      fonts:
-        - asset: assets/fonts/NotoMusic-Regular.ttf

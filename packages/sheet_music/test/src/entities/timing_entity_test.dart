@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
 
 void main() {
-  // 2 s bars; bar 1 starts at -0.5 s, bar 2 at 1.5, bar 3 at 3.5, bar 4 at 5.5.
   const timing = TimingEntity(
     bpm: 120,
     beatsPerBar: 4,

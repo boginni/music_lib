@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-// Remembers where the view left it, so a view built again starts there.
 class SidewaysScrollController extends ScrollController {
   SidewaysScrollController() : super(keepScrollOffset: false);
 

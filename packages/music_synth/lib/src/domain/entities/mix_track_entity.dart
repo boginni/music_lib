@@ -6,7 +6,7 @@ class MixTrackEntity {
   final String id;
   final String name;
   final String? originalUrl;
-  // Flat triples: start_s, end_s, midi. null: a recording-only track.
+
   final Float64List? notes;
   final int? program;
   final TrackSourceEnum source;
@@ -34,8 +34,6 @@ class MixTrackEntity {
 
   bool isOn({bool? shown}) => source != TrackSourceEnum.off && shown != false;
 
-  // Recordings would need time-stretching (and lose quality) to play at
-  // another speed, so they go silent; the synth is rendered at the speed.
   Int16List? activePcmAt(double speed) =>
       source == TrackSourceEnum.original && speed != 1 ? null : pcm[source];
 

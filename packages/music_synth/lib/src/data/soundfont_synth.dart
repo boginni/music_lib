@@ -10,9 +10,6 @@ import '../domain/entities/synthesize_params_entity.dart';
 import 'synth/soundfont_renderer.dart';
 import '../domain/contracts/synth.dart';
 
-// Parsing the SoundFont takes seconds and it is large, so one worker isolate
-// loads it once, on first use, and renders every part: keep one instance per
-// app. The app supplies the SoundFont's bytes (an asset, a file).
 class SoundFontSynth implements Synth {
   SoundFontSynth({required this.loadSoundFont});
 

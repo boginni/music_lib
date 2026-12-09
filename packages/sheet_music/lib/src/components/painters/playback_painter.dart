@@ -7,8 +7,6 @@ import '../../entities/score_colors.dart';
 import '../../layout/score_layout.dart';
 import 'system_painter.dart';
 
-// The cursor and the lit notes of the playback frame, when it is on line
-// `index`.
 class PlaybackPainter extends CustomPainter {
   PlaybackPainter({
     required this.layout,
@@ -41,8 +39,7 @@ class PlaybackPainter extends CustomPainter {
     final x = system.cursorX(frame.quarters);
     final top = system.staffTops.first - sp * 1.5;
     final bottom = system.staffTops.last + sp * 5.5;
-    // A faint band so the notes on it keep their contrast, and a crisp
-    // line at its center for where playback is exactly.
+
     canvas
       ..drawRRect(
         RRect.fromRectAndRadius(

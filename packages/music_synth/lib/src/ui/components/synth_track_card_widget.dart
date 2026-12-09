@@ -37,8 +37,6 @@ class SynthTrackCardWidget extends StatelessWidget {
   final ValueChanged<bool>? onShow;
   final Widget? action;
 
-  // Shown instead of the instrument dropdown, for an app with its own way to
-  // pick a sound (several SoundFonts, banks, families).
   final Widget? instrumentPicker;
 
   @override

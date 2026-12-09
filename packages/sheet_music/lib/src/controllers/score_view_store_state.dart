@@ -22,7 +22,6 @@ sealed class ScoreViewStoreState {
   }) = ScoreViewStoreLinesState;
 }
 
-// Before there are both a score and a width.
 final class ScoreViewStoreInitialState extends ScoreViewStoreState {
   const ScoreViewStoreInitialState();
 }
@@ -41,14 +40,12 @@ sealed class ScoreViewStoreLaidOutState extends ScoreViewStoreState {
   final ScoreLayout layout;
   final PartsTransitionEntity? transition;
 
-  // Per line of the layout, while a transition runs.
   final List<CollapseEntity?> collapses;
 
   CollapseEntity? collapseOf(int system) =>
       system < collapses.length ? collapses[system] : null;
 }
 
-// The whole score on one line that scrolls sideways.
 final class ScoreViewStoreLineState extends ScoreViewStoreLaidOutState {
   const ScoreViewStoreLineState({
     required super.layout,

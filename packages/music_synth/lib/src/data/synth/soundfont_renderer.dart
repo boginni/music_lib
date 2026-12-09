@@ -11,10 +11,9 @@ class SoundFontRenderer {
 
   static const _velocity = 100;
   static const _block = 512;
-  // Room for the release and the reverb after the last note ends.
+
   static const _tailSeconds = 2.0;
 
-  // Bank 0: melodic instruments; bank 128: drum kits.
   List<(int, String, bool)> get presets => [
     for (final p in soundFont.presets)
       if (p.bankNumber == 0 || p.bankNumber == 128)
@@ -22,11 +21,9 @@ class SoundFontRenderer {
   ]..sort((a, b) => a.$1.compareTo(b.$1));
 
   static const _percussionChannel = 9;
-  // Drum samples ring out on their own; a hit's note-off is only a moment
-  // after it, which would cut cymbals short.
+
   static const _hitSeconds = 1.5;
 
-  // notes: flat start_s, end_s, midi triples.
   Int16List render(Float64List notes, int program, {bool percussion = false}) {
     final synth = Synthesizer.load(
       soundFont,
@@ -68,8 +65,6 @@ class SoundFontRenderer {
     return out;
   }
 
-  // Overlapping notes of one pitch end every voice of that key on the first
-  // note-off, so a key only goes off when its last note ends.
   static void _apply(
     Synthesizer synth,
     int channel,

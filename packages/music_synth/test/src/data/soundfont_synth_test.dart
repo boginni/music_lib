@@ -4,8 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_synth/music_synth.dart';
 
-// A General MIDI SoundFont: SOUNDFONT, or the transcriber's next to this
-// repo. Without one these tests are skipped.
 final _soundFont =
     Platform.environment['SOUNDFONT'] ??
     '../../../music_transcriber/packages/app_assets/assets/resources/'
@@ -75,10 +73,18 @@ void main() {
     'sounds different',
     () async {
       final notes = Float64List.fromList([
-        0, 1, 60, //
-        1, 2, 64, //
-        1, 2, 64, //
-        2, 3, 67, //
+        0,
+        1,
+        60,
+        1,
+        2,
+        64,
+        1,
+        2,
+        64,
+        2,
+        3,
+        67,
       ]);
 
       final piano = await synth.synthesize(
@@ -114,7 +120,6 @@ void main() {
 
       await synth.synthesize(SynthesizeParamsEntity(notes: notes, program: 0));
 
-      // ignore: avoid_print
       print('3 min rendered in ${watch.elapsedMilliseconds} ms');
       expect(watch.elapsed, lessThan(const Duration(seconds: 30)));
     },
@@ -128,9 +133,15 @@ void main() {
     'then they sound on the percussion channel and ring past their note-off',
     () async {
       final beat = Float64List.fromList([
-        0, 0.2, 36, //
-        0.5, 0.7, 38, //
-        1, 1.2, 49, //
+        0,
+        0.2,
+        36,
+        0.5,
+        0.7,
+        38,
+        1,
+        1.2,
+        49,
       ]);
 
       final kit = await synth.synthesize(

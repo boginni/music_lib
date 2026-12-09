@@ -9,36 +9,35 @@ class ScoreViewOptionsEntity {
     this.staffSpace = 8,
     this.horizontal = false,
     this.follow = true,
+    this.trailingBars = 0,
+    this.fillWithBlankBars = false,
   });
 
   final Set<String> hiddenParts;
 
-  // Indices into the score's staves left out, whatever their part (one staff
-  // of a grand staff, say).
   final Set<int> hiddenStaves;
 
-  // Seven names, C to B, written under the notes; null writes none.
   final List<String>? noteNames;
 
-  // Whether the notes' fingering is drawn.
   final bool fingering;
 
-  // Pixels between two staff lines: the zoom.
   final double staffSpace;
 
-  // One long line scrolled sideways, instead of lines down the page.
   final bool horizontal;
 
-  // Scroll to keep the playhead in view while playing.
   final bool follow;
 
-  // Whether going from this to other needs a new layout (anything but which
-  // parts are hidden, or follow).
+  final int trailingBars;
+
+  final bool fillWithBlankBars;
+
   bool engravesDifferently(ScoreViewOptionsEntity other) =>
       !setEquals(other.hiddenStaves, hiddenStaves) ||
       other.staffSpace != staffSpace ||
       other.horizontal != horizontal ||
       other.fingering != fingering ||
+      other.trailingBars != trailingBars ||
+      other.fillWithBlankBars != fillWithBlankBars ||
       !listEquals(other.noteNames, noteNames);
 
   ScoreViewOptionsEntity copyWith({
@@ -49,6 +48,8 @@ class ScoreViewOptionsEntity {
     double? staffSpace,
     bool? horizontal,
     bool? follow,
+    int? trailingBars,
+    bool? fillWithBlankBars,
   }) {
     return ScoreViewOptionsEntity(
       hiddenParts: hiddenParts ?? this.hiddenParts,
@@ -58,6 +59,8 @@ class ScoreViewOptionsEntity {
       staffSpace: staffSpace ?? this.staffSpace,
       horizontal: horizontal ?? this.horizontal,
       follow: follow ?? this.follow,
+      trailingBars: trailingBars ?? this.trailingBars,
+      fillWithBlankBars: fillWithBlankBars ?? this.fillWithBlankBars,
     );
   }
 }

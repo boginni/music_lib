@@ -1,8 +1,6 @@
 import 'dart:ui';
 import 'package:sheet_music/sheet_music.dart';
 
-// A piano (grand staff, 2 staves) and a bass, `bars` bars of 4/4. In each
-// bar: a note, a rest, then a half-note chord tied into the next bar.
 ScoreEntity scoreFixture({int bars = 8}) {
   List<List<ScoreElementEntity>> measures(int octave) => [
     for (var b = 0; b < bars; b++)
@@ -110,3 +108,40 @@ const colorsFixture = ScoreColors(
     'bass': Color(0xFFFF8844),
   },
 );
+
+ScoreEntity emptyScoreFixture() => const ScoreEntity(
+  sharps: 0,
+  beatsPerBar: 4,
+  bars: 0,
+  staves: [
+    ScoreStaffEntity(
+      part: 'piano',
+      name: 'Piano',
+      abbreviation: 'Pno.',
+      clef: ClefEnum.treble,
+      measures: [],
+    ),
+  ],
+  groups: [
+    [0],
+  ],
+);
+
+ScoreElementEntity quarterFixture(double start, {int step = 0}) =>
+    ScoreElementEntity(
+      start: start,
+      offset: start % 4,
+      duration: 1,
+      type: 'quarter',
+      dots: 0,
+      rest: false,
+      notes: [
+        ScoreNoteEntity(
+          step: step,
+          octave: 5,
+          alter: 0,
+          accidental: '',
+          tie: TieEnum.none,
+        ),
+      ],
+    );

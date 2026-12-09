@@ -4,8 +4,6 @@ import 'dart:typed_data';
 import 'drum_voice_enum.dart';
 import 'wavetable_synth.dart' show sampleRate;
 
-// A tiny synthesized kit for the simple synth: swept sines for the kick and
-// toms, filtered noise for the snare and cymbals. Keys are General MIDI drums.
 DrumVoiceEnum _voiceOf(int key) => switch (key) {
   35 || 36 => DrumVoiceEnum.kick,
   37 || 38 || 39 || 40 => DrumVoiceEnum.snare,
@@ -26,8 +24,6 @@ double _seconds(DrumVoiceEnum v) => switch (v) {
   DrumVoiceEnum.click => 0.08,
 };
 
-// Renders drum hits (flat: start_s, end_s, key, ...) to interleaved stereo
-// 16-bit PCM at sampleRate.
 Int16List synthesizeDrums(Float64List notes) {
   var lastEnd = 0.0;
   for (var i = 0; i + 2 < notes.length; i += 3) {
@@ -52,7 +48,7 @@ Int16List synthesizeDrums(Float64List notes) {
     final voice = _voiceOf(key);
     final from = (notes[i] * sampleRate).round();
     final length = (_seconds(voice) * sampleRate).round();
-    // Higher tom keys are higher drums.
+
     final tomHz = 80.0 + (key - 41) * 12;
     var phase = 0.0;
     var previous = 0.0;
@@ -60,7 +56,7 @@ Int16List synthesizeDrums(Float64List notes) {
       final t = n / sampleRate;
       final decay = math.exp(-t / (_seconds(voice) / 5));
       final white = noise();
-      final hiss = white - previous; // a first difference: brighter noise
+      final hiss = white - previous;
       previous = white;
       final v = switch (voice) {
         DrumVoiceEnum.kick => () {

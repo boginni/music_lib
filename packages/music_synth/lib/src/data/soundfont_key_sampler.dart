@@ -10,16 +10,11 @@ import '../domain/entities/pcm_format.dart';
 import '../domain/entities/synth_instrument_entity.dart';
 import '../domain/held_note_recorder.dart';
 
-// Every preset of a SoundFont, every bank, recorded one key at a time.
-// Parsing the file takes seconds, so one worker isolate parses it once, on
-// first use: keep one instance per file, and dispose it for another file.
-// The app supplies the SoundFont's bytes (an asset, a file).
 class SoundFontKeySampler implements KeySampler {
   SoundFontKeySampler({required this.loadSoundFont});
 
   final Future<ByteData> Function() loadSoundFont;
 
-  // Playback scales from this strike strength.
   static const _velocity = 100;
 
   Future<_Worker>? _worker;
@@ -45,15 +40,12 @@ class SoundFontKeySampler implements KeySampler {
     return answer as List<KeySampleEntity?>;
   }
 
-  // Ends the worker; a later call starts it again.
   Future<void> dispose() async {
     final worker = _worker;
     _worker = null;
     try {
       (await worker)?.isolate.kill();
-    } catch (_) {
-      // It never started: nothing to end.
-    }
+    } catch (_) {}
   }
 
   Future<_Worker> _start() async {
@@ -109,7 +101,7 @@ class SoundFontKeySampler implements KeySampler {
     try {
       synth = Synthesizer.loadByteData(
         bytes.materialize().asByteData(),
-        // A live player adds its own effects.
+
         SynthesizerSettings(
           sampleRate: PcmFormat.sampleRate,
           maximumPolyphony: 16,
@@ -156,8 +148,6 @@ class SoundFontKeySampler implements KeySampler {
     int lowest,
     int highest,
   ) {
-    // Drum kits only play on the General MIDI percussion channel, which
-    // counts its banks from 128.
     final channel = instrument.percussion ? Synthesizer.percussionChannel : 0;
     final bank = instrument.percussion
         ? instrument.bank - 128
@@ -168,13 +158,13 @@ class SoundFontKeySampler implements KeySampler {
       synth.reset();
       synth.processMidiMessage(
         channel: channel,
-        command: 0xB0, // control change
-        data1: 0x00, // bank select
+        command: 0xB0,
+        data1: 0x00,
         data2: bank,
       );
       synth.processMidiMessage(
         channel: channel,
-        command: 0xC0, // program change
+        command: 0xC0,
         data1: instrument.program,
         data2: 0,
       );
@@ -197,13 +187,12 @@ class SoundFontKeySampler implements KeySampler {
           },
           sampleRate: PcmFormat.sampleRate,
           frequency: 440 * math.pow(2, (key - 69) / 12).toDouble(),
-          // Low notes ring longest; keep memory in check up top.
+
           maxSeconds: 8 - 5 * height,
         ),
       );
     }
 
-    // One gain for the whole instrument keeps its own balance across keys.
     var peak = 0.0;
     for (final recording in recordings) {
       if (recording == null) continue;

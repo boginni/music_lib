@@ -3,13 +3,6 @@ import 'dart:typed_data';
 
 import '../../domain/entities/pcm_format.dart';
 
-// A small wavetable synthesizer: turns a part's notes into audio on the
-// device, so trying another instrument is instant and needs no server.
-// Pure Dart: run it off the UI isolate (see SimpleSynth).
-//
-// Each instrument is a harmonic recipe (one cycle of its waveform) plus an
-// envelope: plucked/struck sounds fade and get duller, bowed/blown ones hold
-// and may get vibrato. It's a sketch of the instrument, not a sample.
 class Patch {
   const Patch({
     required this.harmonics,
@@ -30,10 +23,8 @@ class Patch {
   final double sustain;
   final double release;
 
-  // Plucked/struck: seconds for a held note to fade to ~1/e (0 = holds).
   final double fade;
 
-  // Plucked/struck: seconds for the upper harmonics to die away (0 = never).
   final double dullAfter;
 
   final double vibrato;
@@ -387,7 +378,6 @@ final Map<int, (String, Patch)> instruments = {
 Patch patchFor(int program) =>
     (instruments[program] ?? instruments[_nearest(program)]!).$2;
 
-// Closest offered program (GM groups instruments by family in blocks of 8).
 int _nearest(int program) => instruments.keys.reduce(
   (a, b) => (a - program).abs() <= (b - program).abs() ? a : b,
 );
@@ -395,8 +385,6 @@ int _nearest(int program) => instruments.keys.reduce(
 const sampleRate = PcmFormat.sampleRate;
 const _tableSize = 2048;
 
-// One cycle of harmonics, keeping only those below maxHarmonic (so high
-// notes don't alias), normalized to peak 1.
 Float32List _table(List<double> harmonics, int maxHarmonic) {
   final t = Float32List(_tableSize);
   final n = math.min(harmonics.length, maxHarmonic);
@@ -428,7 +416,6 @@ Int16List synthesize(Float64List notes, int program) {
   final frames = ((lastEnd + patch.release + 0.05) * sampleRate).ceil();
   final mix = Float32List(frames);
 
-  // Tables per octave band: fewer harmonics as the pitch goes up.
   final bright = <int, Float32List>{};
   final dull = <int, Float32List>{};
   Float32List tableFor(Map<int, Float32List> cache, List<double> h, int band) =>
@@ -452,7 +439,7 @@ Int16List synthesize(Float64List notes, int program) {
         ? tableFor(dull, dullHarmonics, band)
         : hiTable;
     final freq = 440 * math.pow(2, (midi - 69) / 12).toDouble();
-    // Low notes fade slower, high notes faster (like real strings).
+
     final fade = patch.fade > 0
         ? patch.fade * math.pow(2, (60 - midi) / 24).toDouble()
         : 0.0;
@@ -463,7 +450,7 @@ Int16List synthesize(Float64List notes, int program) {
     var phase = 0.0;
     var releaseFrom = 0.0;
     final gain = level * patch.gain;
-    // exp(-t / x), advanced by one multiply per sample.
+
     final fadeStep = fade > 0 ? math.exp(-1 / (fade * sr)) : 1.0;
     final dullStep = patch.dullAfter > 0
         ? math.exp(-1 / (patch.dullAfter * sr))
@@ -494,7 +481,6 @@ Int16List synthesize(Float64List notes, int program) {
 
       var f = freq;
       if (patch.vibrato > 0 && t > 0.25) {
-        // 2^(x/12) ~ 1 + x*ln2/12 for the small x of a vibrato.
         f *= 1 + patch.vibrato * 0.0578 * math.sin(2 * math.pi * 5.5 * t);
       }
       phase += f * _tableSize / sr;
@@ -514,7 +500,6 @@ Int16List synthesize(Float64List notes, int program) {
 
   final out = Int16List(frames * 2);
   for (var i = 0; i < frames; i++) {
-    // Gentle saturation instead of hard clipping when many notes pile up.
     final x = mix[i];
     final s = (x / (1 + x.abs() * 0.3) * 32767).round().clamp(-32768, 32767);
     out[i * 2] = s;

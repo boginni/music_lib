@@ -3,8 +3,6 @@ import 'dart:typed_data';
 
 import '../../domain/entities/pcm_format.dart';
 
-// Additive synthesis: a stack of slightly inharmonic partials, the higher ones
-// quieter and faster to decay.
 abstract final class PianoToneSynthesizer {
   static const int sampleRate = PcmFormat.sampleRate;
   static const int _maxPartials = 12;
@@ -13,10 +11,9 @@ abstract final class PianoToneSynthesizer {
     for (var note = lowest; note <= highest; note++) render(note),
   ];
 
-  // Scaled so its loudest moment is 0.9.
   static Float32List render(int note) {
     final frequency = 440 * math.pow(2, (note - 69) / 12).toDouble();
-    // 0 at the bottom of the piano, 1 at the top.
+
     final height = ((note - 21) / 87).clamp(0.0, 1.0);
 
     final seconds = 5.0 - 3.2 * height;
@@ -41,7 +38,6 @@ abstract final class PianoToneSynthesizer {
       }
     }
 
-    // Soften the hammer strike and avoid a click at the tail.
     final attack = (0.004 * sampleRate).round();
     final release = (0.06 * sampleRate).round();
     var peak = 0.0;

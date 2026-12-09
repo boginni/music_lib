@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+
 import 'clef_enum.dart';
 import 'tie_enum.dart';
 
 class ScoreEntity {
-  // Key signature: > 0 sharps, < 0 flats.
   final int sharps;
   final int beatsPerBar;
   final int bars;
@@ -18,10 +19,23 @@ class ScoreEntity {
     required this.groups,
   });
 
+  ScoreEntity withElement(int staff, ScoreElementEntity element) {
+    final bar = (element.start / beatsPerBar).floor();
+    return ScoreEntity(
+      sharps: sharps,
+      beatsPerBar: beatsPerBar,
+      bars: math.max(bars, bar + 1),
+      staves: [
+        for (final (i, s) in staves.indexed)
+          i == staff ? s._withElement(bar, element) : s,
+      ],
+      groups: groups,
+    );
+  }
+
   ScoreEntity withoutParts(Set<String> parts) =>
       parts.isEmpty ? this : _without((_, s) => parts.contains(s.part));
 
-  // Indices into staves.
   ScoreEntity withoutStaves(Set<int> hidden) =>
       hidden.isEmpty ? this : _without((i, _) => hidden.contains(i));
 
@@ -52,7 +66,6 @@ class ScoreStaffEntity {
   final String abbreviation;
   final ClefEnum clef;
 
-  // An empty bar is a whole-bar rest.
   final List<List<ScoreElementEntity>> measures;
 
   const ScoreStaffEntity({
@@ -63,8 +76,23 @@ class ScoreStaffEntity {
     required this.measures,
   });
 
-  // Half-spaces above the bottom line (0 = bottom line, 8 = top line).
   int position(ScoreNoteEntity note) => note.diatonic - clef.bottomLine;
+
+  ScoreStaffEntity _withElement(int bar, ScoreElementEntity element) {
+    final at = [...measures.elementAtOrNull(bar) ?? <ScoreElementEntity>[]];
+    final i = at.indexWhere((e) => e.start > element.start);
+    at.insert(i < 0 ? at.length : i, element);
+    return ScoreStaffEntity(
+      part: part,
+      name: name,
+      abbreviation: abbreviation,
+      clef: clef,
+      measures: [
+        for (var b = 0; b < math.max(measures.length, bar + 1); b++)
+          b == bar ? at : measures.elementAtOrNull(b) ?? const [],
+      ],
+    );
+  }
 }
 
 class ScoreElementEntity {
@@ -93,20 +121,15 @@ class ScoreElementEntity {
 }
 
 class ScoreNoteEntity {
-  // 0..6 = C..B.
   final int step;
   final int octave;
   final int alter;
 
-  // Sign to draw: '' | '#' | 'b' | 'n' | '##' | 'bb'.
   final String accidental;
   final TieEnum tie;
 
-  // An x notehead: a cymbal on a percussion staff.
   final bool cross;
 
-  // The finger that plays it ('1' thumb to '5' little finger), drawn beside
-  // the note on the side away from the other staff; null draws none.
   final String? fingering;
 
   const ScoreNoteEntity({
@@ -129,7 +152,6 @@ class ScoreNoteEntity {
     fingering: fingering,
   );
 
-  // White-key index (C4 = 28): the vertical position on a staff.
   int get diatonic => octave * 7 + step;
 
   bool get tiesForward => tie == TieEnum.start || tie == TieEnum.continued;

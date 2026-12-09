@@ -23,7 +23,7 @@ void main() {
 
     expect(peak(0, 0.99), 0);
     expect(peak(1.0, 1.5), greaterThan(1000));
-    expect(pcm[2000], pcm[2001]); // stereo copy
+    expect(pcm[2000], pcm[2001]);
   });
 
   test('every offered instrument renders, unknown programs fall back', () {

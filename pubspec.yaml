@@ -5,6 +5,7 @@ environment:
   sdk: ^3.11.0
 
 workspace:
+  - packages/music_assets
   - packages/sheet_music
   - packages/music_synth
   - packages/pitch_detection

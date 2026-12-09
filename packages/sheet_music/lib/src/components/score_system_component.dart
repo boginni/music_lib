@@ -12,7 +12,6 @@ import 'painters/traces_painter.dart';
 import 'painters/playback_painter.dart';
 import 'painters/system_painter.dart';
 
-// One line of the sheet: the engraving, and playback drawn over it.
 class ScoreSystemComponent extends StatelessWidget {
   const ScoreSystemComponent({
     super.key,
@@ -35,10 +34,8 @@ class ScoreSystemComponent extends StatelessWidget {
   final List<String>? noteNames;
   final List<ScoreMarkerEntity> markers;
 
-  // Strokes drawn over the notes, as they are played; none when null.
   final ScoreTraceStore? traces;
 
-  // Pixels across the line.
   final ValueChanged<double> onTapAt;
 
   @override
@@ -52,7 +49,6 @@ class ScoreSystemComponent extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // The engraving never changes while playing: cache it.
             RepaintBoundary(
               child: CustomPaint(
                 painter: CollapsingPainter(
@@ -67,8 +63,7 @@ class ScoreSystemComponent extends StatelessWidget {
                 ),
               ),
             ),
-            // Always there, so the layers keep their places as markers come
-            // and go.
+
             CustomPaint(
               painter: CollapsingPainter(
                 MarkersPainter(
@@ -107,7 +102,7 @@ class ScoreSystemComponent extends StatelessWidget {
                 ),
                 collapse,
                 colors.paper,
-                // Nothing plays on a staff on its way out or in.
+
                 fadeBands: false,
                 repaint: playback,
               ),

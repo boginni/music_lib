@@ -17,8 +17,6 @@ Uint8List sinePcm16(
   return bytes.buffer.asUint8List();
 }
 
-// A tone of `frequency` with the given amplitude per harmonic (the first is
-// the fundamental), and white noise of `noise` amplitude.
 Uint8List tonePcm16(
   double frequency,
   List<double> harmonics, {

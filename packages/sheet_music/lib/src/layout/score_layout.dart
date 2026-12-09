@@ -8,9 +8,6 @@ import '../entities/score_trace_entity.dart';
 import '../entities/score_trace_placement_enum.dart';
 import 'package:flutter/painting.dart' show Offset;
 
-// Where everything of a ScoreEntity goes at a given width. All lengths are in
-// pixels; sp (one staff space, the gap between two staff lines) sets the
-// zoom. Pure geometry, so it is computed once per width and drawn many times.
 class ScoreLayout {
   ScoreLayout._(this.score, this.sp, this.width, this.systems);
 
@@ -21,23 +18,33 @@ class ScoreLayout {
     bool noteNames = false,
     bool fingering = true,
     bool singleLine = false,
+    int trailingBars = 0,
+    bool fillWithBlankBars = false,
   }) {
     final m = _Metrics(score, sp, noteNames: noteNames, fingering: fingering);
-    final bars = [for (var b = 0; b < score.bars; b++) m.bar(b)];
+    final bars = [
+      for (var b = 0; b < score.bars; b++) m.bar(b),
+      for (var b = score.bars; b < score.bars + trailingBars; b++) m.blank(b),
+    ];
+    final blank = m.blank(0).naturalWidth;
+    double natural() => bars.fold(0.0, (w, b) => w + b.naturalWidth);
+    if (singleLine && fillWithBlankBars) {
+      final room = width - m.headerWidth(first: true) - sp - natural();
+      for (var i = 0; i < (room / blank).floor(); i++) {
+        bars.add(m.blank(bars.length));
+      }
+    }
     final lineWidth = singleLine
-        ? m.headerWidth(first: true) +
-              bars.fold(0.0, (w, b) => w + b.naturalWidth) +
-              sp
+        ? m.headerWidth(first: true) + natural() + sp
         : width;
 
-    // Greedy line breaking on natural widths.
     final lines = <List<_Bar>>[];
     var line = <_Bar>[];
     var used = 0.0;
+    double available() =>
+        lineWidth - m.headerWidth(first: lines.isEmpty && line.isEmpty);
     for (final bar in bars) {
-      final available =
-          lineWidth - m.headerWidth(first: lines.isEmpty && line.isEmpty);
-      if (line.isNotEmpty && used + bar.naturalWidth > available) {
+      if (line.isNotEmpty && used + bar.naturalWidth > available()) {
         lines.add(line);
         line = [];
         used = 0;
@@ -45,7 +52,14 @@ class ScoreLayout {
       line.add(bar);
       used += bar.naturalWidth;
     }
-    if (line.isNotEmpty) lines.add(line);
+    if (!singleLine && fillWithBlankBars) {
+      var next = bars.length;
+      while (line.isEmpty || used + blank <= available()) {
+        line.add(m.blank(next++));
+        used += blank;
+      }
+    }
+    if (line.isNotEmpty || lines.isEmpty) lines.add(line);
 
     final systems = <SystemLayout>[];
     var top = 0.0;
@@ -71,9 +85,6 @@ class ScoreLayout {
 
   double get height => systems.isEmpty ? 0 : systems.last.bottom;
 
-  // Where `marker` is drawn on line `system`, or null when it is on
-  // another: just before the notes at its time when it starts a span, just
-  // after them when it ends one.
   double? markerX(int system, ScoreMarkerEntity marker) {
     final line = systems[system];
     final q = marker.quarters;
@@ -87,13 +98,10 @@ class ScoreLayout {
     return line.cursorX(q) + side * markerGap * sp;
   }
 
-  // The stretches of `trace` on line `system`, as points: across at their
-  // time, up and down from the note's head by how far off it they are.
-  // None when it is on another line, or its part has no staff here.
   List<List<Offset>> tracePaths(int system, ScoreTraceEntity trace) {
     final line = systems[system];
     final points = trace.points;
-    // Points run in time: a stroke wholly on other lines is skipped whole.
+
     if (points.isEmpty ||
         points.last.$1 < line.startQ ||
         points.first.$1 >= line.endQ) {
@@ -105,9 +113,7 @@ class ScoreLayout {
     }
     final clef = score.staves[staff].clef;
     final top = line.staffTops[staff] + 4 * sp;
-    // At the head of the note nearest its pitch, bent from it by at most a
-    // quarter tone: a stroke moving to the next note reaches that note's
-    // head instead of overshooting it at the bend's scale.
+
     double y(double cents) {
       final pitch = trace.note + cents / 100;
       if (trace.placement == ScoreTracePlacementEnum.pitch) {
@@ -144,8 +150,6 @@ class ScoreLayout {
     return paths;
   }
 
-  // The staff of the trace's part (of any part when it has none) on which
-  // its note sits nearest the middle line; null when there is none.
   int? traceStaff(ScoreTraceEntity trace) {
     int? best;
     var bestDistance = double.infinity;
@@ -166,15 +170,11 @@ class ScoreLayout {
     return best;
   }
 
-  // A MIDI note's place on the staff in white-key steps (C4 = 28), a black
-  // key halfway between its neighbours.
   static double tracePosition(int note) {
     const steps = <double>[0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6];
     return (note ~/ 12 - 1) * 7 + steps[note % 12];
   }
 
-  // A MIDI note's white-key index (C4 = 28), a black key spelt as the key
-  // signature leans: sharp up from below, flat down from above.
   static int traceDiatonic(int note, {required int sharps}) {
     const bySharps = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
     const byFlats = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
@@ -182,8 +182,6 @@ class ScoreLayout {
     return (note ~/ 12 - 1) * 7 + step;
   }
 
-  // Staff spaces from a notehead to a marker beside it: clear of the head
-  // and of the playhead's band.
   static const markerGap = 1.4;
 
   int systemAt(double quarters) {
@@ -237,8 +235,6 @@ class SystemLayout {
 
   final List<NameBand?>? nameBands;
 
-  // Where each staff's fingering goes; null when the line has none. Note
-  // names, when shown, go past it.
   final List<NameBand?>? fingerBands;
 
   final int firstBar;
@@ -257,7 +253,6 @@ class SystemLayout {
 
   final List<double> barLines;
 
-  // Every onset on this line, in time order: (quarters, x of the noteheads).
   final List<(double, double)> slots;
 
   final List<List<ElementLayout>> elements;
@@ -307,8 +302,6 @@ class ElementLayout {
   final List<HeadLayout> heads;
   final bool stemUp;
 
-  // Where ties leaving this element end: the next element's x, or the end
-  // of the line when it is on the next one.
   double? tieToX;
 
   bool tieFromPreviousLine = false;
@@ -319,17 +312,12 @@ class HeadLayout {
 
   final ScoreNoteEntity note;
 
-  // Half-spaces above the staff's bottom line.
   final int position;
 
-  // Sideways shift (chords with seconds put one head on the other side).
   final double dx;
 
-  // 0 = right next to the notehead, 1 = one column further left, ...
   final int accidentalColumn;
 }
-
-// --------------------------------------------------------------- internals
 
 abstract final class Spacing {
   static const labelWidth = 6.0;
@@ -346,7 +334,6 @@ abstract final class Spacing {
   static const stem = 3.5;
   static const headWidth = 1.3;
 
-  // Room after an onset whose shortest note lasts quarters.
   static double after(double quarters) => 1.5 + 2.2 * math.sqrt(quarters);
 }
 
@@ -355,7 +342,6 @@ class _Bar {
 
   final int index;
 
-  // Offset in bar (quarters) -> natural room before (accidentals) and after.
   final Map<double, (double, double)> onsets;
   final double naturalWidth;
 }
@@ -384,6 +370,12 @@ class _Metrics {
           (first ? Spacing.timeSignature : 0) +
           0.6);
 
+  _Bar blank(int b) =>
+      _Bar(b, {0: (0, Spacing.after(4) * sp)}, _natural(Spacing.after(4) * sp));
+
+  double _natural(double content) =>
+      (Spacing.barPadStart + Spacing.barPadEnd) * sp + content;
+
   _Bar bar(int b) {
     final onsets = <double, (double, double)>{};
     for (final staff in score.staves) {
@@ -399,10 +391,11 @@ class _Metrics {
       }
     }
     if (onsets.isEmpty) onsets[0] = (0, Spacing.after(4) * sp);
-    final natural =
-        (Spacing.barPadStart + Spacing.barPadEnd) * sp +
-        onsets.values.fold(0.0, (w, o) => w + o.$1 + o.$2);
-    return _Bar(b, onsets, natural);
+    return _Bar(
+      b,
+      onsets,
+      _natural(onsets.values.fold(0.0, (w, o) => w + o.$1 + o.$2)),
+    );
   }
 
   (double, double, double, bool) _extent(
@@ -412,10 +405,12 @@ class _Metrics {
     var hi = 8;
     var lo = 0;
     final named = noteNames && staff.clef != ClefEnum.percussion;
-    var rows = 0; // the most names stacked over one chord
-    var fingered = 0; // the most fingers stacked over one chord
+    var rows = 0;
+    var fingered = 0;
     for (final bar in bars) {
-      if (bar.index >= staff.measures.length) continue;
+      if (bar.index >= staff.measures.length || bar.index >= score.bars) {
+        continue;
+      }
       for (final el in staff.measures[bar.index]) {
         rows = math.max(rows, el.notes.length);
         if (fingering) {
@@ -431,7 +426,7 @@ class _Metrics {
         }
       }
     }
-    // Stems reach ~3.5 spaces past the heads: names clear them.
+
     final clear = (named && rows > 0) || fingered > 0 ? 3.6 : 1.5;
     return (
       sp * math.max(Spacing.minAbove, (hi - 8) / 2 + clear),
@@ -454,7 +449,6 @@ class _Metrics {
     required bool last,
     required double top,
   }) {
-    // Vertical: each staff gets the room its notes need.
     final staffTops = <double>[];
     final nameBands = <NameBand?>[];
     var fingered = false;
@@ -483,8 +477,6 @@ class _Metrics {
     }
     final height = y + Spacing.systemGap * sp;
 
-    // Horizontal: stretch the room after each onset to fill the line (the
-    // last line only if it is nearly full anyway).
     final headerX = Spacing.labelWidth * sp;
     final musicX = headerWidth(first: first);
     final natural = bars.fold(0.0, (w, b) => w + b.naturalWidth);
@@ -493,7 +485,7 @@ class _Metrics {
       (w, b) => w + b.onsets.values.fold(0.0, (s, o) => s + o.$2),
     );
     final spare = width - musicX - natural;
-    final stretch = last && spare > 0.3 * (width - musicX)
+    final stretch = stretchable == 0 || (last && spare > 0.3 * (width - musicX))
         ? 1.0
         : math.max(0.5, 1 + spare / stretchable);
 
@@ -518,14 +510,14 @@ class _Metrics {
       for (final staff in score.staves)
         [
           for (final bar in bars)
-            if (bar.index < staff.measures.length)
+            if (bar.index < staff.measures.length && bar.index < score.bars)
               for (final el in staff.measures[bar.index])
                 _element(staff, el, xAt[el.start]!),
         ],
     ];
 
-    final firstBar = bars.first.index;
-    final endBar = bars.last.index + 1;
+    final firstBar = bars.firstOrNull?.index ?? 0;
+    final endBar = bars.isEmpty ? 0 : bars.last.index + 1;
     return SystemLayout(
       firstBar: firstBar,
       endBar: endBar,
@@ -557,10 +549,9 @@ class _Metrics {
     final positions = [for (final n in el.notes) staff.position(n)];
     final lo = positions.reduce(math.min);
     final hi = positions.reduce(math.max);
-    // The note farthest from the middle line decides the stem direction.
+
     final stemUp = (hi - 4) <= (4 - lo);
 
-    // Seconds: the second head of a step goes on the other side of the stem.
     final order = [for (var i = 0; i < el.notes.length; i++) i]
       ..sort((a, b) => positions[a].compareTo(positions[b]));
     if (!stemUp) order.setAll(0, order.reversed.toList());
@@ -573,7 +564,6 @@ class _Metrics {
       }
     }
 
-    // Accidentals: top down, a new column when they would collide.
     final columns = List.filled(el.notes.length, 0);
     final lastInColumn = <int>[];
     final topDown = [for (var i = 0; i < el.notes.length; i++) i]

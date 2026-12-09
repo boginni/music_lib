@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-// How the staves of moving parts look on one line of the sheet: bands
-// (top, bottom) in the line's pixels, how faded and how closed up.
 class CollapseEntity {
   const CollapseEntity({
     required this.bands,
@@ -11,7 +9,6 @@ class CollapseEntity {
 
   final List<(double, double)> bands;
 
-  // 0..1.
   final double fade;
   final double shrink;
 

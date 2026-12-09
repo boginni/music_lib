@@ -17,7 +17,6 @@ class ScoreViewStore extends ChangeNotifier
   double? _width;
   final _lineKeys = <GlobalKey>[];
 
-  // The single sideways line's scroll.
   final ScrollController sideways = SidewaysScrollController();
 
   @override
@@ -25,23 +24,16 @@ class ScoreViewStore extends ChangeNotifier
 
   ScoreViewStoreState get state => _state;
 
-  // What the app loaded; null until it loads one. The layout also waits
-  // for the width, so neither alone moves the state on.
   ScoreEntity? get score => _score;
 
   TimingEntity? get timing => _timing;
 
   ScoreViewOptionsEntity get options => _options;
 
-  // The hidden parts the layout is made without. It lags
-  // options.hiddenParts while parts fade out.
   Set<String> get laidOutWithout => _laidOutWithout;
 
-  // The view's width; null until it has been laid out once.
   double? get width => _width;
 
-  // One per line, so a line can be scrolled into view. Nothing draws them,
-  // so adding one tells no one.
   GlobalKey lineKey(int system) {
     while (_lineKeys.length <= system) {
       _lineKeys.add(GlobalKey());
@@ -49,7 +41,6 @@ class ScoreViewStore extends ChangeNotifier
     return _lineKeys[system];
   }
 
-  // Changes what is given, then tells listeners once.
   void update({
     ScoreViewStoreState? state,
     ScoreEntity? score,

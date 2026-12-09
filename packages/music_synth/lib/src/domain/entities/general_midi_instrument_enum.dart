@@ -1,4 +1,3 @@
-// The 128 General MIDI programs, in program order.
 enum GeneralMidiInstrumentEnum {
   acousticGrandPiano,
   brightAcousticPiano,
@@ -131,9 +130,6 @@ enum GeneralMidiInstrumentEnum {
 
   int get program => index;
 
-  // The program an instrument's name stands for, as scores write it, in
-  // English or Portuguese ("Violino I", "Horn in F", "Flauta"); null when no
-  // word of it is known.
   static GeneralMidiInstrumentEnum? ofName(String name) {
     final lower = name.toLowerCase();
     for (final (word, program) in _names) {
@@ -144,8 +140,6 @@ enum GeneralMidiInstrumentEnum {
     return null;
   }
 
-  // Longer names first ("double bass" before "bass", "english horn" before
-  // "horn"), and voice ranges after instruments ("alto saxophone").
   static const _names = [
     ('double bass', 43),
     ('contrabass', 43),

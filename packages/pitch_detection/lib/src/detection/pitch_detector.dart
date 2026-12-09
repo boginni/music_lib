@@ -14,8 +14,6 @@ class PitchDetector {
     PitchDetectionConfigEntity config,
   ) => detect(bytes, sampleRate, config).frequency;
 
-  // The window's loudness, and its pitch and clarity by the config's method;
-  // no pitch below the silence threshold or the clarity asked for.
   PitchReadingEntity detect(
     Uint8List bytes,
     int sampleRate,
@@ -121,9 +119,6 @@ class PitchDetector {
     return (sampleRate / refinedLag, clarity);
   }
 
-  // McLeod and Wyvill's "A smarter way to find pitch" (2005): the normalized
-  // square difference n(lag) = 2 r(lag) / m(lag) runs from 1 down to -1, and
-  // its peaks don't shrink with the lag as raw autocorrelation's do.
   (double?, double) _mcleod(
     Float64List samples,
     int sampleRate,
@@ -156,7 +151,6 @@ class PitchDetector {
       nsdf[lag] = m <= 0 ? 0 : 2 * r / m;
     }
 
-    // The highest point of each positive stretch after the first dip.
     final peaks = <int>[];
     var lag = 1;
     while (lag <= maxLag && nsdf[lag] > 0) {

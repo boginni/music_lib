@@ -6,8 +6,6 @@ import '../../entities/score_marker_entity.dart';
 import '../../entities/score_marker_kind_enum.dart';
 import '../../layout/score_layout.dart';
 
-// The markers on line `index`: a line through its staves, with a flag at
-// the top pointing into the span it opens or closes.
 class MarkersPainter extends CustomPainter {
   MarkersPainter({
     required this.layout,

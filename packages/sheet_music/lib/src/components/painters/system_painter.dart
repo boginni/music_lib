@@ -7,66 +7,10 @@ import '../../entities/score_entity.dart';
 import '../../entities/clef_enum.dart';
 import '../../entities/score_colors.dart';
 import '../../layout/score_layout.dart';
-
-const musicFont = 'NotoMusic';
-
-// ------------------------------------------------------------------ glyphs
-
-abstract final class _Glyph {
-  static const gClef = '\u{1D11E}';
-  static const fClef = '\u{1D122}';
-  static const sharp = '♯';
-  static const flat = '♭';
-  static const natural = '♮';
-  static const doubleSharp = '\u{1D12A}';
-  static const doubleFlat = '\u{1D12B}';
-  static const quarterRest = '\u{1D13D}';
-  static const eighthRest = '\u{1D13E}';
-  static const sixteenthRest = '\u{1D13F}';
-  static const thirtySecondRest = '\u{1D140}';
-
-  static String accidental(String a) => switch (a) {
-    '#' => sharp,
-    'b' => flat,
-    'n' => natural,
-    '##' => doubleSharp,
-    'bb' => doubleFlat,
-    _ => '',
-  };
-}
-
-// Draws text so that its ink's vertical anchor sits at y: glyphs in this
-// font sit on the baseline at different heights, so each call says which
-// fraction of the font size above the baseline should land on y.
-void _glyph(
-  Canvas canvas,
-  String text,
-  double x,
-  double y, {
-  required double size,
-  required Color color,
-  double anchor = 0,
-  bool alignRight = false,
-}) {
-  final tp = TextPainter(
-    text: TextSpan(
-      text: text,
-      style: TextStyle(
-        fontFamily: musicFont,
-        package: 'sheet_music',
-        fontSize: size,
-        color: color,
-        height: 1,
-      ),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
-  final baseline = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-  tp.paint(
-    canvas,
-    Offset(alignRight ? x - tp.width : x, y - baseline + anchor * size),
-  );
-}
+import 'engraving.dart';
+import 'glyph_painter.dart';
+import 'smufl_glyph_enum.dart';
+import 'tie_shape.dart';
 
 String noteName(List<String> names, ScoreNoteEntity note) {
   final sign = switch (note.alter) {
@@ -79,21 +23,20 @@ String noteName(List<String> names, ScoreNoteEntity note) {
   return '${names[note.step]}$sign';
 }
 
-// ---------------------------------------------------------------- painting
-
 class SystemPainter extends CustomPainter {
   SystemPainter(
     this.layout,
     this.system, {
     required this.colors,
     this.noteNames,
-  });
+  }) : _glyphs = GlyphPainter(layout.sp);
 
   final ScoreLayout layout;
   final SystemLayout system;
   final ScoreColors colors;
 
   final List<String>? noteNames;
+  final GlyphPainter _glyphs;
 
   Color get ink => colors.ink;
 
@@ -107,7 +50,7 @@ class SystemPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final line = Paint()
       ..color = colors.lines
-      ..strokeWidth = math.max(1, sp * 0.11);
+      ..strokeWidth = math.max(1, sp * Engraving.staffLine);
     final thick = Paint()
       ..color = ink
       ..strokeWidth = math.max(1.5, sp * 0.16);
@@ -130,8 +73,7 @@ class SystemPainter extends CustomPainter {
         canvas.drawLine(Offset(x, top), Offset(x, top + 4 * sp), line);
       }
     }
-    // Lines joining the staves: at the start of the line, and through each
-    // grand staff's bar lines.
+
     final first = system.staffTops.first;
     final last = system.staffTops.last + 4 * sp;
     canvas.drawLine(
@@ -151,7 +93,11 @@ class SystemPainter extends CustomPainter {
 
     for (var s = 0; s < score.staves.length; s++) {
       final staff = score.staves[s];
-      for (var b = system.firstBar; b < system.endBar; b++) {
+      for (
+        var b = system.firstBar;
+        b < math.min(system.endBar, score.bars);
+        b++
+      ) {
         if (b >= staff.measures.length || staff.measures[b].isEmpty) {
           _wholeBarRest(canvas, s, b);
         }
@@ -203,7 +149,7 @@ class SystemPainter extends CustomPainter {
       height: 1,
       fontWeight: FontWeight.w600,
     );
-    // Past the fingering, when the staff has some on this line.
+
     final fingers = _mostFingers(s) * _fingerRow;
     double y;
     if (band.below) {
@@ -243,15 +189,10 @@ class SystemPainter extends CustomPainter {
           (most, el) => math.max(most, _fingerRows(el.element)),
         );
 
-  // How far past the staff's edge a note's own room may reach and still
-  // keep its names and fingers on the row they share; past it, they follow
-  // the note.
   double get _alignReach => sp * 4.5;
 
   final _alignedCache = <(int, bool), double>{};
 
-  // Where a note's names and fingers start: one row per staff on the line,
-  // so they read across, except for notes far out from the staff.
   double _edge(int s, ElementLayout el, {required bool below}) {
     final own = _outside(s, el, below: below);
     final top = system.staffTops[s];
@@ -266,8 +207,6 @@ class SystemPainter extends CustomPainter {
     ].where(near).fold(base, (b, e) => below ? math.max(b, e) : math.min(b, e));
   }
 
-  // The edge of the room past a note's own head or stem, never into the
-  // staff: what is written under (or over) it starts there.
   double _outside(int s, ElementLayout el, {required bool below}) {
     final top = system.staffTops[s];
     final positions = el.heads.map((h) => h.position);
@@ -350,7 +289,7 @@ class SystemPainter extends CustomPainter {
       final staff = score.staves[group.first];
       final top = system.staffTops[group.first];
       final bottom = system.staffTops[group.last] + 4 * sp;
-      // A grand staff is labelled once, with the instrument (not "RH").
+
       final text = group.length > 1
           ? staff.abbreviation.replaceAll(RegExp(r'\s*RH$'), '')
           : staff.abbreviation;
@@ -365,23 +304,15 @@ class SystemPainter extends CustomPainter {
   }
 
   void _brace(Canvas canvas, double x, double top, double bottom) {
-    final mid = (top + bottom) / 2;
-    final w = sp * 0.9;
-    final path = Path()
-      ..moveTo(x, top)
-      ..cubicTo(x - w, top + sp, x, mid - sp * 1.5, x - w, mid)
-      ..cubicTo(x, mid + sp * 1.5, x - w, bottom - sp, x, bottom)
-      ..cubicTo(
-        x - w * 1.6,
-        bottom - sp,
-        x - w * 0.3,
-        mid + sp * 1.5,
-        x - w,
-        mid,
-      )
-      ..cubicTo(x - w * 0.3, mid - sp * 1.5, x - w * 1.6, top + sp, x, top)
-      ..close();
-    canvas.drawPath(path, Paint()..color = ink);
+    const brace = SmuflGlyphEnum.brace;
+    final scale = (bottom - top) / (brace.top * sp);
+    _glyphs.paint(
+      canvas,
+      brace,
+      Offset(x - brace.right * scale * sp, bottom),
+      ink,
+      scale: scale,
+    );
   }
 
   void _barNumber(Canvas canvas) {
@@ -408,7 +339,6 @@ class SystemPainter extends CustomPainter {
     final percussion = staff.clef == ClefEnum.percussion;
     var x = system.headerX + sp * 0.5;
     if (percussion) {
-      // Two thick bars over the middle of the staff.
       final bar = Paint()
         ..color = ink
         ..strokeWidth = sp * 0.45;
@@ -420,35 +350,20 @@ class SystemPainter extends CustomPainter {
         );
       }
     } else if (treble) {
-      // The G clef's curl sits on the G line (position 2).
-      _glyph(
-        canvas,
-        _Glyph.gClef,
-        x,
-        staffY(s, 2),
-        size: sp * 4,
-        color: ink,
-        anchor: 0.25,
-      );
+      _glyphs.paint(canvas, SmuflGlyphEnum.gClef, Offset(x, staffY(s, 2)), ink);
     } else {
-      // The F clef's dots straddle the F line (position 6).
-      _glyph(
-        canvas,
-        _Glyph.fClef,
-        x,
-        staffY(s, 6),
-        size: sp * 4,
-        color: ink,
-        anchor: 0.75,
-      );
+      _glyphs.paint(canvas, SmuflGlyphEnum.fClef, Offset(x, staffY(s, 6)), ink);
       if (staff.clef == ClefEnum.bass8vb) {
-        _text(canvas, '8', x + sp * 1.1, staffY(s, -2.2), sp * 1.2);
+        _glyphs.paintCentered(
+          canvas,
+          SmuflGlyphEnum.clef8,
+          Offset(x + SmuflGlyphEnum.fClef.width * sp / 2, staffY(s, -1.5)),
+          ink,
+        );
       }
     }
     x += Spacing.clef * sp;
 
-    // Standard key signature positions (half-spaces above the bottom line,
-    // treble clef); bass clef is the same pattern a third lower.
     const sharpPos = [8, 5, 9, 6, 3, 7, 4];
     const flatPos = [4, 7, 3, 6, 2, 5, 1];
     final shift = treble ? 0 : -2;
@@ -461,39 +376,20 @@ class SystemPainter extends CustomPainter {
 
     if (system.first) {
       final cx = x + sp * 1.1;
-      _text(
-        canvas,
-        '${score.beatsPerBar}',
-        cx,
-        staffY(s, 6),
-        sp * 2.4,
-        bold: true,
-      );
-      _text(canvas, '4', cx, staffY(s, 2), sp * 2.4, bold: true);
+      _timeSignature(canvas, '${score.beatsPerBar}', cx, staffY(s, 6));
+      _timeSignature(canvas, '4', cx, staffY(s, 2));
     }
   }
 
-  void _text(
-    Canvas canvas,
-    String text,
-    double x,
-    double y,
-    double size, {
-    bool bold = false,
-  }) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: ink,
-          fontSize: size,
-          height: 1,
-          fontWeight: bold ? FontWeight.w900 : FontWeight.normal,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, Offset(x - tp.width / 2, y - tp.height / 2));
+  void _timeSignature(Canvas canvas, String digits, double cx, double y) {
+    final glyphs = [
+      for (final d in digits.codeUnits) SmuflGlyphEnum.timeSig(d - 0x30),
+    ];
+    var x = cx - glyphs.fold(0.0, (w, g) => w + g.width) * sp / 2;
+    for (final g in glyphs) {
+      _glyphs.paint(canvas, g, Offset(x - g.left * sp, y), ink);
+      x += g.width * sp;
+    }
   }
 
   void _accidental(
@@ -504,28 +400,30 @@ class SystemPainter extends CustomPainter {
     Color color, {
     bool alignRight = false,
   }) {
-    // Flats' bowls sit low: their anchor is the bowl, not the glyph center.
-    final anchor = sign.startsWith('b') ? 0.12 : 0.3;
-    _glyph(
-      canvas,
-      _Glyph.accidental(sign),
-      x,
-      y,
-      size: sp * 3.3,
-      color: color,
-      anchor: anchor,
-      alignRight: alignRight,
-    );
+    final glyph = switch (sign) {
+      '#' => SmuflGlyphEnum.accidentalSharp,
+      'b' => SmuflGlyphEnum.accidentalFlat,
+      'n' => SmuflGlyphEnum.accidentalNatural,
+      '##' => SmuflGlyphEnum.accidentalDoubleSharp,
+      'bb' => SmuflGlyphEnum.accidentalDoubleFlat,
+      _ => null,
+    };
+    if (glyph == null) {
+      return;
+    }
+    final left = alignRight ? x - glyph.right * sp : x - glyph.left * sp;
+    _glyphs.paint(canvas, glyph, Offset(left, y), color);
   }
 
   void _wholeBarRest(Canvas canvas, int s, int bar) {
     final i = bar - system.firstBar;
     final start = i == 0 ? system.musicX : system.barLines[i - 1];
     final cx = (start + system.barLines[i]) / 2;
-    final y = staffY(s, 6);
-    canvas.drawRect(
-      Rect.fromLTWH(cx - sp * 0.6, y, sp * 1.2, sp * 0.5),
-      Paint()..color = ink,
+    _glyphs.paintCentered(
+      canvas,
+      SmuflGlyphEnum.restWhole,
+      Offset(cx, staffY(s, 6)),
+      ink,
     );
   }
 
@@ -537,37 +435,15 @@ class SystemPainter extends CustomPainter {
       _wholeBarRest(canvas, s, bar);
       return;
     }
-    final paint = Paint()..color = ink;
-    final x = el.x;
-    switch (e.type) {
-      case 'half':
-        canvas.drawRect(
-          Rect.fromLTWH(
-            x - sp * 0.6,
-            staffY(s, 4) - sp * 0.5,
-            sp * 1.2,
-            sp * 0.5,
-          ),
-          paint,
-        );
-      default:
-        final glyph = switch (e.type) {
-          'quarter' => _Glyph.quarterRest,
-          'eighth' => _Glyph.eighthRest,
-          '16th' => _Glyph.sixteenthRest,
-          _ => _Glyph.thirtySecondRest,
-        };
-        _glyph(
-          canvas,
-          glyph,
-          x - sp * 0.55,
-          staffY(s, 4),
-          size: sp * 4,
-          color: ink,
-          anchor: 0.5,
-        );
-    }
-    _dots(canvas, s, el, x + sp, 5, ink);
+    final glyph = switch (e.type) {
+      'half' => SmuflGlyphEnum.restHalf,
+      'quarter' => SmuflGlyphEnum.restQuarter,
+      'eighth' => SmuflGlyphEnum.rest8th,
+      '16th' => SmuflGlyphEnum.rest16th,
+      _ => SmuflGlyphEnum.rest32nd,
+    };
+    _glyphs.paintCentered(canvas, glyph, Offset(el.x, staffY(s, 4)), ink);
+    _dots(canvas, s, el, el.x + sp, 5, ink);
   }
 
   void _dots(
@@ -578,7 +454,7 @@ class SystemPainter extends CustomPainter {
     int position,
     Color color,
   ) {
-    final p = position.isEven ? position + 1 : position; // dots sit in spaces
+    final p = position.isEven ? position + 1 : position;
     for (var d = 0; d < el.element.dots; d++) {
       canvas.drawCircle(
         Offset(x + d * sp * 0.6, staffY(s, p)),
@@ -591,62 +467,41 @@ class SystemPainter extends CustomPainter {
   void drawNote(Canvas canvas, int s, ElementLayout el, Color color) {
     final e = el.element;
     final hw = Spacing.headWidth * sp;
-    final fill = Paint()..color = color;
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1, sp * 0.12);
+    final head = switch (e.type) {
+      'whole' => SmuflGlyphEnum.noteheadWhole,
+      'half' => SmuflGlyphEnum.noteheadHalf,
+      _ => SmuflGlyphEnum.noteheadBlack,
+    };
 
-    // Ledger lines.
     final positions = el.heads.map((h) => h.position);
     final hi = positions.reduce(math.max);
     final lo = positions.reduce(math.min);
-    for (var p = 10; p <= hi; p += 2) {
+    final reach = (head.width / 2 + Engraving.legerExtension) * sp;
+    final legerLeft = el.x + el.heads.fold(0.0, (m, h) => math.min(m, h.dx));
+    final legerRight = el.x + el.heads.fold(0.0, (m, h) => math.max(m, h.dx));
+    final leger = Paint()
+      ..color = color
+      ..strokeWidth = math.max(1, sp * Engraving.legerLine);
+    for (final p in [
+      for (var p = 10; p <= hi; p += 2) p,
+      for (var p = -2; p >= lo; p -= 2) p,
+    ]) {
       final y = staffY(s, p);
       canvas.drawLine(
-        Offset(el.x - hw * 0.85, y),
-        Offset(el.x + hw * 0.85, y),
-        stroke,
-      );
-    }
-    for (var p = -2; p >= lo; p -= 2) {
-      final y = staffY(s, p);
-      canvas.drawLine(
-        Offset(el.x - hw * 0.85, y),
-        Offset(el.x + hw * 0.85, y),
-        stroke,
+        Offset(legerLeft - reach, y),
+        Offset(legerRight + reach, y),
+        leger,
       );
     }
 
-    final hollow = e.type == 'half' || e.type == 'whole';
     for (final h in el.heads) {
       final c = Offset(el.x + h.dx, staffY(s, h.position));
-      canvas
-        ..save()
-        ..translate(c.dx, c.dy)
-        ..rotate(-0.35);
-      final oval = Rect.fromCenter(
-        center: Offset.zero,
-        width: hw * 0.92,
-        height: sp * 0.82,
+      _glyphs.paintCentered(
+        canvas,
+        h.note.cross ? SmuflGlyphEnum.noteheadXBlack : head,
+        c,
+        color,
       );
-      if (h.note.cross) {
-        canvas.restore();
-        final r = sp * 0.42;
-        final cross = Paint()
-          ..color = color
-          ..strokeWidth = math.max(1, sp * 0.16);
-        canvas
-          ..drawLine(c.translate(-r, -r), c.translate(r, r), cross)
-          ..drawLine(c.translate(-r, r), c.translate(r, -r), cross);
-      } else {
-        if (hollow) {
-          canvas.drawOval(oval, stroke..strokeWidth = math.max(1, sp * 0.18));
-        } else {
-          canvas.drawOval(oval, fill);
-        }
-        canvas.restore();
-      }
       if (h.note.accidental.isNotEmpty) {
         final left = el.heads.any((o) => o.dx < 0) ? -hw : 0;
         _accidental(
@@ -661,49 +516,38 @@ class SystemPainter extends CustomPainter {
       _ties(canvas, s, el, h, c, color);
     }
 
-    // Stem, reaching at least the middle line, and flags.
     if (e.type != 'whole') {
-      final stemPaint = Paint()
-        ..color = color
-        ..strokeWidth = math.max(1, sp * 0.12);
-      final sx = el.stemUp ? el.x + hw * 0.44 : el.x - hw * 0.44;
-      final fromY = staffY(s, el.stemUp ? lo : hi);
-      var toY =
-          staffY(s, el.stemUp ? hi : lo) +
-          (el.stemUp ? -1 : 1) * Spacing.stem * sp;
-      final mid = staffY(s, 4);
-      toY = el.stemUp ? math.min(toY, mid) : math.max(toY, mid);
-      canvas.drawLine(Offset(sx, fromY), Offset(sx, toY), stemPaint);
-
       final flags = switch (e.type) {
         'eighth' => 1,
         '16th' => 2,
         '32nd' => 3,
         _ => 0,
       };
-      for (var f = 0; f < flags; f++) {
-        final dir = el.stemUp ? 1.0 : -1.0;
-        final y0 = toY + dir * f * sp * 0.8;
-        final path = Path()
-          ..moveTo(sx, y0)
-          ..cubicTo(
-            sx + sp * 0.2,
-            y0 + dir * sp * 1.0,
-            sx + sp * 1.3,
-            y0 + dir * sp * 1.2,
-            sx + sp * 0.9,
-            y0 + dir * sp * 2.6,
-          )
-          ..cubicTo(
-            sx + sp * 1.1,
-            y0 + dir * sp * 1.6,
-            sx + sp * 0.4,
-            y0 + dir * sp * 1.3,
-            sx,
-            y0 + dir * sp * 1.0,
-          )
-          ..close();
-        canvas.drawPath(path, fill);
+      final up = el.stemUp ? -1.0 : 1.0;
+      final thickness = math.max(1.0, sp * Engraving.stem);
+      final edge = el.stemUp
+          ? el.x + head.width / 2 * sp - thickness
+          : el.x - head.width / 2 * sp;
+      final sx = edge + thickness / 2;
+      final fromY =
+          staffY(s, el.stemUp ? lo : hi) - up * Engraving.stemAttach * sp;
+      var toY = staffY(s, el.stemUp ? hi : lo) + up * Spacing.stem * sp;
+      final mid = staffY(s, 4);
+      toY = el.stemUp ? math.min(toY, mid) : math.max(toY, mid);
+      if (flags == 3) {
+        toY += up * sp * 0.75;
+      }
+      canvas.drawLine(
+        Offset(sx, fromY),
+        Offset(sx, toY),
+        Paint()
+          ..color = color
+          ..strokeWidth = thickness,
+      );
+
+      if (flags > 0) {
+        final (flag, anchor) = _flags[(flags, el.stemUp)]!;
+        _glyphs.paint(canvas, flag, Offset(edge, toY + anchor * sp), color);
       }
     }
 
@@ -720,6 +564,16 @@ class SystemPainter extends CustomPainter {
     }
   }
 
+  // Each flag with the height of its stemUpNW / stemDownSW anchor.
+  static const _flags = {
+    (1, true): (SmuflGlyphEnum.flag8thUp, -0.04),
+    (2, true): (SmuflGlyphEnum.flag16thUp, -0.088),
+    (3, true): (SmuflGlyphEnum.flag32ndUp, 0.376),
+    (1, false): (SmuflGlyphEnum.flag8thDown, 0.132),
+    (2, false): (SmuflGlyphEnum.flag16thDown, 0.128),
+    (3, false): (SmuflGlyphEnum.flag32ndDown, -0.448),
+  };
+
   void _ties(
     Canvas canvas,
     int s,
@@ -729,18 +583,19 @@ class SystemPainter extends CustomPainter {
     Color color,
   ) {
     final hw = Spacing.headWidth * sp;
-    // Ties curve away from the stem.
+
     final dir = el.stemUp ? 1.0 : -1.0;
     void arc(double x0, double x1) {
       if (x1 - x0 < sp * 0.5) return;
-      final y = c.dy + dir * sp * 0.55;
-      final bend = dir * math.min(sp * 1.2, (x1 - x0) * 0.18 + sp * 0.3);
-      final path = Path()
-        ..moveTo(x0, y)
-        ..quadraticBezierTo((x0 + x1) / 2, y + bend, x1, y)
-        ..quadraticBezierTo((x0 + x1) / 2, y + bend * 0.7, x0, y)
-        ..close();
-      canvas.drawPath(path, Paint()..color = color);
+      TieShape.paint(
+        canvas,
+        x0: x0,
+        x1: x1,
+        y: c.dy + dir * sp * 0.55,
+        bend: dir * math.min(sp * 1.2, (x1 - x0) * 0.18 + sp * 0.3),
+        sp: sp,
+        color: color,
+      );
     }
 
     if (h.note.tiesForward && el.tieToX != null) {

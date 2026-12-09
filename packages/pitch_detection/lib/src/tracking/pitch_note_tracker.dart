@@ -3,14 +3,6 @@ import 'dart:math' as math;
 import '../entities/note_change_entity.dart';
 import '../naming/pitch_class_mapper.dart';
 
-// The notes heard, from the pitch found in each window of sound (null for
-// silence or no clear pitch): a note starts once `confirm` windows in a row
-// agree on it, and ends after `releaseAfter` windows of silence (`confirm`
-// unless given) or once another note starts. A note sounding holds through
-// a pitch up to `holdCents` from it (vibrato, a slide, a bow change), so a
-// long note isn't heard as the same note struck again and again. One note
-// at a time, as a voice or a bowed string plays.
-// It keeps what it has heard so far: one tracker per stream of windows.
 class PitchNoteTracker {
   PitchNoteTracker({
     this.confirm = 2,
@@ -23,13 +15,10 @@ class PitchNoteTracker {
 
   final int confirm;
 
-  // Windows of silence before the note sounding ends.
   final int releaseAfter;
 
-  // How far from the note sounding a pitch may be and still be that note.
   final double holdCents;
 
-  // Off by more than this from the nearest note, a pitch isn't taken.
   final double maxCents;
 
   final PitchClassMapper mapper;
@@ -39,7 +28,6 @@ class PitchNoteTracker {
   int _agreeing = 0;
   int _silent = 0;
 
-  // The note sounding now.
   int? get sounding => _sounding;
 
   NoteChangeEntity next(double? frequency) {
@@ -75,7 +63,6 @@ class PitchNoteTracker {
     return NoteChangeEntity(ended: ended, started: note);
   }
 
-  // Lets go of the note sounding.
   NoteChangeEntity release() {
     final sounding = _sounding;
     _sounding = null;
@@ -92,7 +79,6 @@ class PitchNoteTracker {
     return cents.abs() <= holdCents;
   }
 
-  // The nearest MIDI note, when the pitch is close enough to it.
   int? noteOf(double frequency) {
     if (frequency <= 0) {
       return null;

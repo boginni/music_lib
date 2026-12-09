@@ -35,7 +35,7 @@ void main() {
       expect(a.nameBands, isNull);
       final bands = b.nameBands!;
       expect(bands, hasLength(score.staves.length));
-      // piano: two staves, names above the upper, below the lower; bass above
+
       expect([for (final band in bands) band?.below], [false, true, false]);
       expect(bands[0]!.bottom, lessThanOrEqualTo(b.staffTops[0]));
       expect(bands[1]!.top, greaterThanOrEqualTo(b.staffTops[1] + 4 * 8));

@@ -64,7 +64,7 @@ void main() {
     final jump = (samples[start] - samples.last).abs();
     final step = (samples[start + 1] - samples[start]).abs();
     expect(jump, lessThan(step * 1.5 + 0.05));
-    // The crossfade keeps its loudness rather than cancelling out.
+
     final tail = samples.sublist(samples.length - rate ~/ 4);
     expect(tail.map((s) => s.abs()).reduce(math.max), greaterThan(0.9));
   });

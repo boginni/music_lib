@@ -20,15 +20,15 @@ void main() {
       expect(qs, [...qs]..sort());
     }
     expect(next, 40);
-    // Every line but the last is stretched to the full width.
+
     expect(layout.systems.first.right, closeTo(800, 1));
-    // Staves line up: the same onset has the same x in every staff.
+
     final first = layout.systems.first;
     expect(
       first.elements[0].map((e) => e.x),
       first.elements[1].map((e) => e.x),
     );
-    // Systems stack without gaps.
+
     expect(layout.systems[1].top, layout.systems[0].bottom);
   });
 
@@ -59,12 +59,11 @@ void main() {
     final layout = ScoreLayout.compute(_score(), 2000);
     final system = layout.systems.first;
 
-    // C6 above a treble staff: stem down. C3 low in a bass staff: up.
     expect(system.elements[0].first.stemUp, isFalse);
     expect(system.elements[1].first.stemUp, isTrue);
-    // C2 below a bass staff: stem up.
+
     expect(system.elements[2].first.stemUp, isTrue);
-    // The E/G chord is a third apart: no displaced heads.
+
     expect(system.elements[0][2].heads.every((h) => h.dx == 0), isTrue);
   });
 

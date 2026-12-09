@@ -12,9 +12,6 @@ import '../entities/score_marker_entity.dart';
 import '../entities/score_playhead.dart';
 import '../entities/scroll_target_entity.dart';
 
-// Shows what ScoreViewController puts in its stores. Keeps only the
-// animation that moves parts in and out, driven by the store's transition;
-// it passes the playhead, the width and taps to the controller.
 class ScoreView extends StatefulWidget {
   const ScoreView({
     super.key,
@@ -33,10 +30,8 @@ class ScoreView extends StatefulWidget {
   final ValueChanged<Duration> onSeek;
   final String allHiddenText;
 
-  // Fixed cursors besides the playhead, drawn under it.
   final List<ScoreMarkerEntity> markers;
 
-  // Strokes drawn over the notes, as they are played; none when null.
   final ScoreTraceStore? traces;
 
   @override
@@ -60,7 +55,7 @@ class _ScoreViewState extends State<ScoreView>
       ..addStatusListener(_onPartsDone);
     controller.store.addListener(_onStore);
     widget.playhead.addListener(_onPlayhead);
-    // Built again mid-way: carry on from where the store says it got to.
+
     if (controller.store.state case ScoreViewStoreLaidOutState(
       transition: final t?,
     ) when t.started) {

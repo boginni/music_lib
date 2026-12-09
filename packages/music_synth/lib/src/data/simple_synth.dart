@@ -8,7 +8,6 @@ import 'synth/wavetable_drums.dart';
 import 'synth/wavetable_synth.dart' as wavetable;
 import '../domain/contracts/synth.dart';
 
-// The light built-in synth: no SoundFont, instant to start.
 class SimpleSynth implements Synth {
   const SimpleSynth();
 

@@ -4,9 +4,6 @@ import 'dart:math' as math;
 import '../entities/pitch_filter_config_entity.dart';
 import '../entities/pitch_reading_entity.dart';
 
-// The pitch of each window once the readings around it are weighed (see
-// PitchFilterConfigEntity); null when it has none. It keeps what it has
-// heard so far: one filter per stream of windows.
 class PitchReadingFilter {
   PitchReadingFilter({this.config = const PitchFilterConfigEntity()});
 
@@ -61,7 +58,6 @@ class PitchReadingFilter {
     return 20 * math.log(loudest / rms) / math.ln10 > config.gateDecibels;
   }
 
-  // Far from the last pitch, it waits for `jumpWindows` close to each other.
   bool _jumpTaken(double cents) {
     final last = _last;
     if (config.maxJumpCents <= 0 ||
@@ -90,7 +86,6 @@ class PitchReadingFilter {
         : (sorted[mid - 1] + sorted[mid]) / 2;
   }
 
-  // Cents above A4: the median and the jumps are taken on a log scale.
   static double _cents(double frequency) =>
       1200 * math.log(frequency / 440) / math.ln2;
 

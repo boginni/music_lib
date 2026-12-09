@@ -11,8 +11,6 @@ import 'painters/labels_painter.dart';
 import 'painters/system_painter.dart';
 import 'score_system_component.dart';
 
-// The sheet as one long line, scrolled sideways, the parts' names kept in
-// view.
 class ScoreLineComponent extends StatelessWidget {
   const ScoreLineComponent({
     super.key,
@@ -35,7 +33,6 @@ class ScoreLineComponent extends StatelessWidget {
   final List<String>? noteNames;
   final List<ScoreMarkerEntity> markers;
 
-  // Strokes drawn over the notes, as they are played; none when null.
   final ScoreTraceStore? traces;
   final ValueChanged<double> onTapAt;
 

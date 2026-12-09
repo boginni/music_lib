@@ -1,6 +1,8 @@
 import 'package:sheet_music/sheet_music.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../fixtures/score_fixture.dart';
+
 ScoreStaffEntity _staff(String part, [ClefEnum clef = ClefEnum.treble]) =>
     ScoreStaffEntity(
       part: part,
@@ -84,6 +86,25 @@ void main() {
         [1],
       ]);
       expect(full.withoutStaves({}), same(full));
+    },
+  );
+
+  test(
+    'given an empty score '
+    'when elements are added out of order and past its end '
+    'then the bars grow to hold them, each bar kept in time order',
+    () {
+      final score = emptyScoreFixture()
+          .withElement(0, quarterFixture(9))
+          .withElement(0, quarterFixture(8))
+          .withElement(0, quarterFixture(1));
+
+      final measures = score.staves.single.measures;
+      expect(score.bars, 3);
+      expect(measures, hasLength(3));
+      expect(measures[0].map((e) => e.start), [1]);
+      expect(measures[1], isEmpty);
+      expect(measures[2].map((e) => e.start), [8, 9]);
     },
   );
 }

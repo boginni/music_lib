@@ -22,7 +22,6 @@ class ScoreViewController {
   final ScoreViewStore store;
   final ScorePlaybackStore playback;
 
-  // A new score keeps the width already known, so it shows at once.
   void load(
     ScoreEntity score,
     TimingEntity timing, {
@@ -39,6 +38,14 @@ class ScoreViewController {
       ..frame = PlaybackFrameEntity.none
       ..followed = -1;
   }
+
+  void update(ScoreEntity score, {TimingEntity? timing}) => _relayout(
+    score: score,
+    timing: timing,
+    without: store.laidOutWithout,
+    transition: _laidOut?.transition,
+    keepFollowing: true,
+  );
 
   void setOptions(ScoreViewOptionsEntity options) {
     final score = store.score;
@@ -61,9 +68,9 @@ class ScoreViewController {
           .withoutParts(after)
           .staves
           .isEmpty) {
-        return _settle(options); // nothing left to close the gap around
+        return _settle(options);
       }
-      // Fade out on the layout that still has them, then drop them.
+
       return _relayout(
         options: options,
         without: before,
@@ -71,7 +78,6 @@ class ScoreViewController {
       );
     }
     if (showing.isNotEmpty) {
-      // On the layout that has them, open the gap, then fade them in.
       return _relayout(
         options: options,
         without: after,
@@ -81,11 +87,10 @@ class ScoreViewController {
     store.update(options: options);
   }
 
-  // The view's width: the layout is made again when it changes (a single
-  // sideways line doesn't depend on it).
   void resize(double width) {
     if (store.state is! ScoreViewStoreInitialState &&
-        (store.options.horizontal || store.width == width)) {
+        ((store.options.horizontal && !store.options.fillWithBlankBars) ||
+            store.width == width)) {
       return;
     }
     _relayout(
@@ -100,7 +105,6 @@ class ScoreViewController {
   void moveParts(double time) =>
       _updateTransition((t) => t.copyWith(time: time));
 
-  // The transition ran its course: hidden parts leave the layout.
   void settleParts() {
     final laidOut = _laidOut;
     final transition = laidOut?.transition;
@@ -113,7 +117,6 @@ class ScoreViewController {
     store.update(state: _laidOutState(laidOut.layout, null));
   }
 
-  // Where the playhead is, drawn on the sheet.
   void showPlayhead(ScorePlayhead playhead) {
     final frame = _frame(playhead);
     if (frame != playback.frame) {
@@ -121,7 +124,6 @@ class ScoreViewController {
     }
   }
 
-  // Where to scroll to keep the playhead in view, when it needs to move.
   ScrollTargetEntity? follow(
     ScorePlayhead playhead, {
     SidewaysViewportEntity? sideways,
@@ -147,7 +149,6 @@ class ScoreViewController {
     return ScrollTargetEntity.system(i);
   }
 
-  // The time at `dx` pixels across line `system`, or null off the music.
   Duration? seekAt(int system, double dx) {
     final timing = store.timing;
     final q = _laidOut?.layout.systems
@@ -192,8 +193,6 @@ class ScoreViewController {
     }
     final system = layout.systems[index];
 
-    // In real time, whatever the speed: how long a struck note glows, and
-    // how long a released one takes to fade back to ink.
     final glowFor = 0.3 * playhead.speed;
     final fadeFor = 0.25 * playhead.speed;
     final since = timing.quartersAt(math.max(0, t - fadeFor));
@@ -214,9 +213,7 @@ class ScoreViewController {
           }
           continue;
         }
-        // Struck now: a glow on each new head (a note tied from before is
-        // held, not struck: it stays lit without flashing again). Struck
-        // names grow a little, then settle.
+
         final age = t - timing.secondsAt(e.start);
         final glow = age < glowFor
             ? 1 - Curves.easeOutCubic.transform(age / glowFor)
@@ -241,7 +238,6 @@ class ScoreViewController {
     transition: null,
   );
 
-  // Lays out again with whatever is given, and stores it all at once.
   void _relayout({
     ScoreEntity? score,
     TimingEntity? timing,
@@ -249,6 +245,7 @@ class ScoreViewController {
     double? width,
     required Set<String> without,
     required PartsTransitionEntity? transition,
+    bool keepFollowing = false,
   }) {
     final shown = score ?? store.score;
     final across = width ?? store.width;
@@ -262,8 +259,12 @@ class ScoreViewController {
             noteNames: view.noteNames != null,
             fingering: view.fingering,
             singleLine: view.horizontal,
+            trailingBars: view.trailingBars,
+            fillWithBlankBars: view.fillWithBlankBars,
           );
-    playback.followed = -1;
+    if (!keepFollowing) {
+      playback.followed = -1;
+    }
     store.update(
       score: score,
       timing: timing,
@@ -299,7 +300,6 @@ class ScoreViewController {
     _ => null,
   };
 
-  // A line or lines, as given, else as it is now.
   ScoreViewStoreLaidOutState _laidOutState(
     ScoreLayout layout,
     PartsTransitionEntity? transition, {
@@ -340,7 +340,7 @@ class ScoreViewController {
     final staves = layout.score.staves;
     final tops = system.staffTops;
     final sp = layout.sp;
-    // Halfway between a staff's bottom line and the next one's top line.
+
     double boundary(int i) => i == 0
         ? 0
         : i == tops.length
