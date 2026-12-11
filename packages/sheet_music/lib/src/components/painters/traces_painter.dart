@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -32,6 +33,19 @@ class TracesPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..style = PaintingStyle.stroke;
       for (final points in layout.tracePaths(index, trace)) {
+        if (trace.dots) {
+          // Soft dots: solid in the middle, fading out at the rim.
+          canvas.drawPoints(
+            ui.PointMode.points,
+            points,
+            Paint()
+              ..color = paint.color
+              ..strokeWidth = width * 1.6
+              ..strokeCap = StrokeCap.round
+              ..maskFilter = MaskFilter.blur(BlurStyle.normal, width * 0.35),
+          );
+          continue;
+        }
         if (points.length == 1) {
           canvas.drawCircle(
             points.single,

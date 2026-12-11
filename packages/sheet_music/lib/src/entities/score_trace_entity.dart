@@ -11,6 +11,7 @@ class ScoreTraceEntity {
     this.semitone = 1,
     this.placement = ScoreTracePlacementEnum.nearestNote,
     this.smooth = true,
+    this.dots = false,
   });
 
   final int note;
@@ -20,4 +21,7 @@ class ScoreTraceEntity {
   final double semitone;
   final ScoreTracePlacementEnum placement;
   final bool smooth;
+
+  // Each point drawn alone, nothing joining them.
+  final bool dots;
 }

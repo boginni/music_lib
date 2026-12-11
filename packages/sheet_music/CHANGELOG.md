@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Added `ClefEnum.alto`, the C clef on the middle line (the viola's), drawn
+  with Bravura's `cClef`.
+- Added `ScoreTraceEntity.dots`: each point of a trace drawn as a soft dot
+  (fading out at its rim), with nothing joining them. Off by default.
 - Scores that grow while shown (writing notes in, a procedural play mode):
   - `ScoreViewController.update(score, {timing})` lays out a changed score in
     place: width, options, part transitions and the followed line are kept, and

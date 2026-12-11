@@ -4,7 +4,14 @@ enum ClefEnum {
 
   bass8vb,
 
-  percussion;
+  percussion,
 
-  int get bottomLine => this == treble || this == percussion ? 30 : 18;
+  // The C clef on the middle line: the viola's.
+  alto;
+
+  int get bottomLine => switch (this) {
+    treble || percussion => 30,
+    alto => 24,
+    bass || bass8vb => 18,
+  };
 }

@@ -107,4 +107,33 @@ void main() {
       expect(measures[2].map((e) => e.start), [8, 9]);
     },
   );
+
+  test('given an alto clef '
+      'when middle C and the G above are placed '
+      'then C sits on the middle line and G on the top line', () {
+    const staff = ScoreStaffEntity(
+      part: 'P1',
+      name: 'Viola',
+      abbreviation: 'Va.',
+      clef: ClefEnum.alto,
+      measures: [],
+    );
+    const c4 = ScoreNoteEntity(
+      step: 0,
+      octave: 4,
+      alter: 0,
+      accidental: '',
+      tie: TieEnum.none,
+    );
+    const g4 = ScoreNoteEntity(
+      step: 4,
+      octave: 4,
+      alter: 0,
+      accidental: '',
+      tie: TieEnum.none,
+    );
+
+    expect(staff.position(c4), 4);
+    expect(staff.position(g4), 8);
+  });
 }

@@ -351,6 +351,8 @@ class SystemPainter extends CustomPainter {
       }
     } else if (treble) {
       _glyphs.paint(canvas, SmuflGlyphEnum.gClef, Offset(x, staffY(s, 2)), ink);
+    } else if (staff.clef == ClefEnum.alto) {
+      _glyphs.paint(canvas, SmuflGlyphEnum.cClef, Offset(x, staffY(s, 4)), ink);
     } else {
       _glyphs.paint(canvas, SmuflGlyphEnum.fClef, Offset(x, staffY(s, 6)), ink);
       if (staff.clef == ClefEnum.bass8vb) {
@@ -366,7 +368,11 @@ class SystemPainter extends CustomPainter {
 
     const sharpPos = [8, 5, 9, 6, 3, 7, 4];
     const flatPos = [4, 7, 3, 6, 2, 5, 1];
-    final shift = treble ? 0 : -2;
+    final shift = switch (staff.clef) {
+      ClefEnum.treble || ClefEnum.percussion => 0,
+      ClefEnum.alto => -1,
+      ClefEnum.bass || ClefEnum.bass8vb => -2,
+    };
     final n = percussion ? 0 : score.sharps.abs();
     for (var i = 0; i < n; i++) {
       final p = (score.sharps > 0 ? sharpPos : flatPos)[i] + shift;

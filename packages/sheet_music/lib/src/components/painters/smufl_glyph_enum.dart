@@ -1,6 +1,7 @@
 enum SmuflGlyphEnum {
   gClef(0xE050, 0.0, -2.632, 2.684, 4.392),
   fClef(0xE062, -0.02, -2.54, 2.736, 1.048),
+  cClef(0xE05C, 0.0, -2.024, 2.796, 2.024),
   clef8(0xE07D, 0.0, 0.0, 0.82, 0.988),
   noteheadBlack(0xE0A4, 0.0, -0.5, 1.18, 0.5),
   noteheadHalf(0xE0A3, 0.0, -0.5, 1.18, 0.5),
