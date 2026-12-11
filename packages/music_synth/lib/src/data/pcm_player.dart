@@ -21,10 +21,16 @@ class PcmPlayer {
   final _clock = Stopwatch();
   int _startFrame = 0;
   int _writtenFrame = 0;
+  int _run = 0;
 
   Future<Duration> play(PlaybackParamsEntity params) async {
     stop();
+    final run = _run;
     final sink = await output.open();
+    if (run != _run) {
+      sink.close();
+      return sink.latency;
+    }
     _sink = sink;
     _startFrame = params.fromFrame;
     _writtenFrame = _startFrame;
@@ -51,6 +57,7 @@ class PcmPlayer {
   }
 
   void stop() {
+    _run++;
     _timer?.cancel();
     _timer = null;
     _clock.stop();

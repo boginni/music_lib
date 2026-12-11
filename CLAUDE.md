@@ -11,6 +11,9 @@ sound), and the infrastructure the apps share.
   formats.
 - **A package never parses an app's formats.** Each app builds the package's entities
   in its own data layer (server JSON, MusicXML, MIDI).
+  - **The one exception is playing a MIDI file:** its bytes go straight to the synth
+    (`SongSynth.openMidi`), which plays them as they are. No package turns them into a
+    score or any other entity an app would use.
 - **Moving something in here:** move it, don't copy it. The app then depends on this
   repo, and its old copy is deleted in the same change.
 - **Changing something:** change it here, never in an app's copy. If an app needs

@@ -1,5 +1,13 @@
 ## Unreleased
 
+- Songs heard as soon as they are opened, rendered in pieces while they play:
+  - `SongSynth` opens a MIDI file (`openMidi`) or plain notes (`openSong`,
+    `SynthSongEntity`) as a `SongRendering`. `SoundFontSynth` now implements it too, on
+    the same worker; `SimpleSongSynth` is the built-in synth's.
+  - `SongPlayer` plays a `SongRendering` through `PcmPlayer`, a few seconds ahead.
+- `SoundFontSynth.dispose` lets go of the SoundFont.
+- `PcmPlayer`: stopping, or playing something else, while the output is still opening no
+  longer leaves the first sound playing.
 - Added `KeySampler`, instruments as one sample per key for live players
   (`KeySampleEntity`: mono samples and the frame a held key loops back to), with two
   implementations moved from `vaibe_piano`:

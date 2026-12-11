@@ -6,6 +6,8 @@ environment:
 
 workspace:
   - packages/music_assets
+  - packages/media_playback_components
+  - packages/media_file_picker
   - packages/sheet_music
   - packages/music_synth
   - packages/pitch_detection

@@ -1,25 +1,23 @@
-import 'dart:async';
-import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:dart_melty_soundfont/soundfont.dart';
-
-import '../domain/entities/pcm_format.dart';
-import '../domain/entities/synth_instrument_entity.dart';
-import '../domain/entities/synthesize_params_entity.dart';
-import 'synth/soundfont_renderer.dart';
+import '../domain/contracts/song_rendering.dart';
+import '../domain/contracts/song_synth.dart';
 import '../domain/contracts/synth.dart';
+import '../domain/entities/synth_instrument_entity.dart';
+import '../domain/entities/synth_song_entity.dart';
+import '../domain/entities/synthesize_params_entity.dart';
+import 'synth/soundfont_worker.dart';
 
-class SoundFontSynth implements Synth {
+class SoundFontSynth implements Synth, SongSynth {
   SoundFontSynth({required this.loadSoundFont});
 
   final Future<ByteData> Function() loadSoundFont;
 
-  Future<_Worker>? _worker;
+  Future<SoundFontWorker>? _worker;
 
   @override
   Future<List<SynthInstrumentEntity>> instruments() async {
-    final worker = await (_worker ??= _start());
+    final worker = await _started();
     return [
       for (final (program, name, percussion) in worker.presets)
         SynthInstrumentEntity(
@@ -31,84 +29,59 @@ class SoundFontSynth implements Synth {
   }
 
   @override
-  Future<Int16List> synthesize(SynthesizeParamsEntity params) async {
-    final worker = await (_worker ??= _start());
-    final reply = ReceivePort();
-    worker.requests.send((
-      TransferableTypedData.fromList([params.notes]),
-      params.program,
-      params.percussion,
-      reply.sendPort,
-    ));
-    final answer = await reply.first;
-    reply.close();
-    if (answer is TransferableTypedData) {
-      return answer.materialize().asInt16List();
-    }
-    throw StateError('$answer');
+  Future<Int16List> synthesize(SynthesizeParamsEntity params) async =>
+      (await _started()).synthesize(
+        params.notes,
+        params.program,
+        percussion: params.percussion,
+      );
+
+  @override
+  Future<SongRendering> openMidi(Uint8List bytes) async {
+    final worker = await _started();
+    return _SoundFontSong(worker, await worker.openMidi(bytes));
   }
 
-  Future<_Worker> _start() async {
+  @override
+  Future<SongRendering> openSong(SynthSongEntity song) async {
+    final worker = await _started();
+    return _SoundFontSong(worker, await worker.openSong(song));
+  }
+
+  // Lets go of the SoundFont. Close what plays from it first.
+  Future<void> dispose() async {
+    final worker = _worker;
+    _worker = null;
     try {
-      final data = await loadSoundFont();
-      final ready = ReceivePort();
-      await Isolate.spawn(_main, (
-        ready.sendPort,
-        TransferableTypedData.fromList([data.buffer.asUint8List()]),
-      ));
-      final answer = await ready.first;
-      ready.close();
-      if (answer case (
-        final SendPort requests,
-        final List<(int, String, bool)> p,
-      )) {
-        return _Worker(requests, p);
-      }
-      throw StateError('$answer');
+      (await worker)?.kill();
+    } catch (_) {}
+  }
+
+  Future<SoundFontWorker> _started() => _worker ??= _start();
+
+  Future<SoundFontWorker> _start() async {
+    try {
+      return await SoundFontWorker.spawn(await loadSoundFont());
     } catch (_) {
       _worker = null;
       rethrow;
     }
   }
-
-  static void _main((SendPort, TransferableTypedData) args) {
-    final (ready, bytes) = args;
-    final SoundFontRenderer renderer;
-    try {
-      renderer = SoundFontRenderer(
-        SoundFont.fromByteData(bytes.materialize().asByteData()),
-        sampleRate: PcmFormat.sampleRate,
-      );
-    } catch (e) {
-      ready.send('Could not read the SoundFont: $e');
-      return;
-    }
-    final requests = ReceivePort();
-    ready.send((requests.sendPort, renderer.presets));
-    requests.listen((message) {
-      final (
-        TransferableTypedData notes,
-        int program,
-        bool percussion,
-        SendPort reply,
-      ) = message as (TransferableTypedData, int, bool, SendPort);
-      try {
-        final pcm = renderer.render(
-          notes.materialize().asFloat64List(),
-          program,
-          percussion: percussion,
-        );
-        reply.send(TransferableTypedData.fromList([pcm]));
-      } catch (e) {
-        reply.send('$e');
-      }
-    });
-  }
 }
 
-class _Worker {
-  const _Worker(this.requests, this.presets);
+class _SoundFontSong implements SongRendering {
+  const _SoundFontSong(this._worker, this._opened);
 
-  final SendPort requests;
-  final List<(int, String, bool)> presets;
+  final SoundFontWorker _worker;
+  final (int, int) _opened;
+
+  @override
+  int get frames => _opened.$2;
+
+  @override
+  Future<Int16List> render(int from, int to) =>
+      _worker.render(_opened.$1, from, to);
+
+  @override
+  void close() => _worker.close(_opened.$1);
 }

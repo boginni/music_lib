@@ -1,0 +1,23 @@
+name: media_file_picker
+description: "Plays media inside the custom file picker: a plugin joining feature_custom_file_picker and media_playback_components."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.11.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  feature_custom_file_picker:
+    path: ../../../feature_support_lib/packages/feature_custom_file_picker
+  media_playback_components:
+    path: ../media_playback_components
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  feature_file_picker:
+    path: ../../../feature_support_lib/packages/feature_file_picker

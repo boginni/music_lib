@@ -1,0 +1,20 @@
+name: media_playback_components
+description: "Plays and previews media files behind one player: MIDI and notes through music_synth, recordings through SoLoud, with the buttons, progress and waveform to show it."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.11.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_soloud: ^5.1.6
+  music_synth:
+    path: ../music_synth
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
