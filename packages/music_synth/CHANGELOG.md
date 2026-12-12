@@ -1,5 +1,11 @@
 ## Unreleased
 
+- `SoundFontKeySampler.instruments`: preset names end at their first zero byte, so
+  what a font leaves after it no longer shows as symbols (`dart_melty_soundfont`
+  keeps it; Jeux 1.4 has it in 181 of 204 names).
+- `KeySampleEntity.release`: how long the key takes to fall silent once let go, in
+  seconds, as the SoundFont says (`SoundFontKeySampler`; null for the synth piano),
+  so a live player can let each sound go as it should: an organ at once, a bell slowly.
 - Songs heard as soon as they are opened, rendered in pieces while they play:
   - `SongSynth` opens a MIDI file (`openMidi`) or plain notes (`openSong`,
     `SynthSongEntity`) as a `SongRendering`. `SoundFontSynth` now implements it too, on

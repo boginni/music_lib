@@ -54,4 +54,23 @@ void main() {
     skip: !File(_soundFont).existsSync(),
     timeout: const Timeout(Duration(minutes: 2)),
   );
+
+  test(
+    'given the GM SoundFont '
+    'when a drawbar organ and a church organ key are sampled '
+    'then each carries its own release, the drawbar much shorter',
+    () async {
+      final instruments = await sampler.instruments();
+      SynthInstrumentEntity of(int program) =>
+          instruments.firstWhere((i) => i.bank == 0 && i.program == program);
+
+      final drawbar = await sampler.keySamples(of(16), lowest: 60, highest: 60);
+      final church = await sampler.keySamples(of(19), lowest: 60, highest: 60);
+
+      expect(drawbar.single!.release, closeTo(0.2, 0.01));
+      expect(church.single!.release, closeTo(2.18, 0.01));
+    },
+    skip: !File(_soundFont).existsSync(),
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }

@@ -3,12 +3,14 @@ import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:dart_melty_soundfont/dart_melty_soundfont.dart';
+import 'package:dart_melty_soundfont/region_pair.dart';
 
 import '../domain/contracts/key_sampler.dart';
 import '../domain/entities/key_sample_entity.dart';
 import '../domain/entities/pcm_format.dart';
 import '../domain/entities/synth_instrument_entity.dart';
 import '../domain/held_note_recorder.dart';
+import 'soundfont_preset_names.dart';
 
 class SoundFontKeySampler implements KeySampler {
   SoundFontKeySampler({required this.loadSoundFont});
@@ -98,9 +100,12 @@ class SoundFontKeySampler implements KeySampler {
   static void _main((SendPort, TransferableTypedData) args) {
     final (main, bytes) = args;
     final Synthesizer synth;
+    final Map<(int, int), String> names;
     try {
+      final data = bytes.materialize().asByteData();
+      names = SoundFontPresetNames.read(data);
       synth = Synthesizer.loadByteData(
-        bytes.materialize().asByteData(),
+        data,
 
         SynthesizerSettings(
           sampleRate: PcmFormat.sampleRate,
@@ -120,7 +125,7 @@ class SoundFontKeySampler implements KeySampler {
         for (final p in synth.soundFont.presets)
           SynthInstrumentEntity(
             program: p.patchNumber,
-            name: p.name.trim(),
+            name: names[(p.bankNumber, p.patchNumber)] ?? p.name.trim(),
             bank: p.bankNumber,
             percussion: p.bankNumber >= 128,
           ),
@@ -208,7 +213,40 @@ class SoundFontKeySampler implements KeySampler {
         samples[i] *= gain;
       }
     }
-    return recordings;
+    final preset = synth.soundFont.presets
+        .where(
+          (p) =>
+              p.patchNumber == instrument.program &&
+              p.bankNumber == instrument.bank,
+        )
+        .firstOrNull;
+    return [
+      for (final (i, recording) in recordings.indexed)
+        if (recording == null)
+          null
+        else
+          KeySampleEntity(
+            recording.samples,
+            loopStart: recording.loopStart,
+            release: preset == null ? null : _release(preset, lowest + i),
+          ),
+    ];
+  }
+
+  static double? _release(Preset preset, int key) {
+    double? longest;
+    for (final presetRegion in preset.regions) {
+      if (!presetRegion.contains(key, _velocity)) continue;
+      for (final region in presetRegion.instrument.regions) {
+        if (!region.contains(key, _velocity)) continue;
+        final release = RegionPair(
+          preset: presetRegion,
+          instrument: region,
+        ).releaseVolumeEnvelope();
+        longest = math.max(longest ?? 0, release);
+      }
+    }
+    return longest;
   }
 }
 
