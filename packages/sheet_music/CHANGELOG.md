@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Added `followTheme` to `ScoreColors.of` and `sheetScheme`: with a light
+  theme, white paper (`sheetLightPaper`) and black ink and lines
+  (`sheetLightInk`), the playhead and parts in light colors
+  (`partColor`'s new `brightness`). Off by default: the paper stays black.
 - Added `ClefEnum.alto`, the C clef on the middle line (the viola's), drawn
   with Bravura's `cClef`.
 - Added `ScoreTraceEntity.dots`: each point of a trace drawn as a soft dot

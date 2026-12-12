@@ -11,11 +11,17 @@ class ScoreColors {
     this.fontFamily,
   });
 
+  // The paper is black whatever the theme, unless followTheme: then a light
+  // theme gets white paper and black ink.
   static ScoreColors of(
     ColorScheme scheme,
     List<String> partIds, {
     String? fontFamily,
+    bool followTheme = false,
   }) {
+    if (followTheme && scheme.brightness == Brightness.light) {
+      return _light(scheme, partIds, fontFamily: fontFamily);
+    }
     final sheet = sheetScheme(scheme);
     final vibrant = ColorScheme.fromSeed(
       seedColor: scheme.primary,
@@ -34,6 +40,31 @@ class ScoreColors {
       ).withSaturation(1).withLightness(0.66).toColor(),
       parts: {
         for (final (i, id) in partIds.indexed) id: partColor(scheme, i),
+      },
+    );
+  }
+
+  static ScoreColors _light(
+    ColorScheme scheme,
+    List<String> partIds, {
+    String? fontFamily,
+  }) {
+    final vibrant = ColorScheme.fromSeed(
+      seedColor: scheme.primary,
+      dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
+    );
+    return ScoreColors(
+      fontFamily: fontFamily,
+      paper: sheetLightPaper,
+      ink: sheetLightInk,
+      lines: sheetLightInk,
+      playhead: vibrant.primary,
+      sounding: HSLColor.fromColor(
+        vibrant.primary,
+      ).withSaturation(1).withLightness(0.45).toColor(),
+      parts: {
+        for (final (i, id) in partIds.indexed)
+          id: partColor(scheme, i, brightness: Brightness.light),
       },
     );
   }
@@ -72,24 +103,30 @@ class ScoreColors {
 
 const sheetDesk = Color(0xFF000000);
 const sheetPaper = Color(0xFF000000);
+const sheetLightPaper = Color(0xFFFFFFFF);
+const sheetLightInk = Color(0xFF000000);
 
-ColorScheme sheetScheme(ColorScheme scheme) =>
-    scheme.brightness == Brightness.dark
+ColorScheme sheetScheme(ColorScheme scheme, {bool followTheme = false}) =>
+    scheme.brightness == Brightness.dark || followTheme
     ? scheme
     : ColorScheme.fromSeed(
         seedColor: scheme.primary,
         brightness: Brightness.dark,
       );
 
-final _partColors = <(int, int), Color>{};
+final _partColors = <(int, int, Brightness), Color>{};
 
-Color partColor(ColorScheme scheme, int index) {
+Color partColor(
+  ColorScheme scheme,
+  int index, {
+  Brightness brightness = Brightness.dark,
+}) {
   final seed = scheme.primary;
-  return _partColors.putIfAbsent((seed.toARGB32(), index), () {
+  return _partColors.putIfAbsent((seed.toARGB32(), index, brightness), () {
     final hsl = HSLColor.fromColor(seed);
     return ColorScheme.fromSeed(
       seedColor: hsl.withHue((hsl.hue + index * 137.508) % 360).toColor(),
-      brightness: Brightness.dark,
+      brightness: brightness,
     ).primary;
   });
 }
