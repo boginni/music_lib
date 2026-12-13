@@ -21,10 +21,12 @@ class MediaPreviewView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = controller.store;
+
     return ListenableBuilder(
       listenable: store,
       builder: (context, child) {
         final mine = store.media == media;
+
         return Row(
           children: [
             MediaPlayButtonComponent(
@@ -38,11 +40,13 @@ class MediaPreviewView extends StatelessWidget {
               Expanded(
                 child: ValueListenableBuilder(
                   valueListenable: store.position,
-                  builder: (context, position, child) => MediaProgressComponent(
-                    position: position,
-                    length: store.length,
-                    onSeek: controller.seek,
-                  ),
+                  builder: (context, position, child) {
+                    return MediaProgressComponent(
+                      position: position,
+                      length: store.length,
+                      onSeek: controller.seek,
+                    );
+                  },
                 ),
               ),
           ],

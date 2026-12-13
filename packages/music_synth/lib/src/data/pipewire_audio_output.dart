@@ -13,14 +13,16 @@ class PipeWireAudioOutput implements AudioOutput {
     final process = await Process.start('pw-play', [
       '--raw',
       '--rate',
-      '${PcmFormat.sampleRate}',
+      '$pcmSampleRate',
       '--channels',
-      '${PcmFormat.channels}',
+      '$pcmChannels',
       '--format',
       's16',
       '-',
     ]);
+
     unawaited(process.stdin.done.catchError((_) {}));
+
     return _PipeWireSink(process);
   }
 }

@@ -6,7 +6,7 @@ Assets shared by the music packages and apps, bundled so an app needs no setup.
   the SIL Open Font License 1.1 (`assets/fonts/Bravura-OFL.txt`).
 
 ```dart
-TextStyle(fontFamily: MusicFonts.bravura, package: MusicFonts.package)
+TextStyle(fontFamily: bravuraFont, package: musicAssetsPackage)
 ```
 
 Glyph code points, boxes and anchors are in the font's SMuFL metadata

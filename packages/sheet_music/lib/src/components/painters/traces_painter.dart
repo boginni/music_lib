@@ -23,6 +23,7 @@ class TracesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final width = math.max(2.0, layout.sp * 0.3);
+
     for (final trace in traces.traces) {
       final paint = Paint()
         ..color =
@@ -32,9 +33,9 @@ class TracesPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..style = PaintingStyle.stroke;
+
       for (final points in layout.tracePaths(index, trace)) {
         if (trace.dots) {
-          // Soft dots: solid in the middle, fading out at the rim.
           canvas.drawPoints(
             ui.PointMode.points,
             points,
@@ -44,8 +45,10 @@ class TracesPainter extends CustomPainter {
               ..strokeCap = StrokeCap.round
               ..maskFilter = MaskFilter.blur(BlurStyle.normal, width * 0.35),
           );
+
           continue;
         }
+
         if (points.length == 1) {
           canvas.drawCircle(
             points.single,
@@ -54,25 +57,34 @@ class TracesPainter extends CustomPainter {
           );
           continue;
         }
+
         canvas.drawPath(
-          trace.smooth ? _smooth(points) : (Path()..addPolygon(points, false)),
+          trace.smooth
+              ? _smoothPath(points)
+              : (Path()..addPolygon(points, false)),
           paint,
         );
       }
     }
   }
 
-  static Path _smooth(List<Offset> points) {
+  static Path _smoothPath(List<Offset> points) {
     final path = Path()..moveTo(points.first.dx, points.first.dy);
+
     for (var i = 0; i < points.length - 1; i++) {
       final p0 = points[i == 0 ? 0 : i - 1];
+
       final p1 = points[i];
+
       final p2 = points[i + 1];
+
       final p3 = points[i + 2 < points.length ? i + 2 : i + 1];
       final c1 = p1 + (p2 - p0) / 6;
       final c2 = p2 - (p3 - p1) / 6;
+
       path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
     }
+
     return path;
   }
 

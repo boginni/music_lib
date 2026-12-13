@@ -15,7 +15,10 @@ void main() {
     test('when a C5 is traced in tune then it runs through the head', () {
       const trace = ScoreTraceEntity(
         note: 72,
-        points: [(0, 0), (1, 0)],
+        points: [
+          ScoreTracePointRecord(quarters: 0, cents: 0),
+          ScoreTracePointRecord(quarters: 1, cents: 0),
+        ],
         color: red,
       );
 
@@ -32,7 +35,10 @@ void main() {
     test('when it is 30 cents sharp then it rises 0.3 of a space', () {
       const trace = ScoreTraceEntity(
         note: 72,
-        points: [(0, 0), (0.5, 30)],
+        points: [
+          ScoreTracePointRecord(quarters: 0, cents: 0),
+          ScoreTracePointRecord(quarters: 0.5, cents: 30),
+        ],
         color: red,
       );
 
@@ -45,7 +51,10 @@ void main() {
         'half a space up, not two', () {
       const trace = ScoreTraceEntity(
         note: 72,
-        points: [(0, 0), (0.5, 200)],
+        points: [
+          ScoreTracePointRecord(quarters: 0, cents: 0),
+          ScoreTracePointRecord(quarters: 0.5, cents: 200),
+        ],
         color: red,
       );
 
@@ -58,7 +67,11 @@ void main() {
       final end = line.endQ;
       final trace = ScoreTraceEntity(
         note: 72,
-        points: [(end - 1, 0), (end, 0), (end + 1, 0)],
+        points: [
+          ScoreTracePointRecord(quarters: end - 1, cents: 0),
+          ScoreTracePointRecord(quarters: end, cents: 0),
+          ScoreTracePointRecord(quarters: end + 1, cents: 0),
+        ],
         color: red,
       );
 
@@ -71,7 +84,10 @@ void main() {
         'and C5 to D5 runs straight through C sharp', () {
       ScoreTraceEntity at(int note, double cents) => ScoreTraceEntity(
         note: note,
-        points: [(0, 0), (0.5, cents)],
+        points: [
+          const ScoreTracePointRecord(quarters: 0, cents: 0),
+          ScoreTracePointRecord(quarters: 0.5, cents: cents),
+        ],
         color: red,
         placement: ScoreTracePlacementEnum.pitch,
       );

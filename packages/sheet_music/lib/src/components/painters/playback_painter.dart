@@ -31,11 +31,15 @@ class PlaybackPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = playback.frame;
+
     if (frame.system != index) {
       return;
     }
+
     final system = layout.systems[index];
+
     final sp = layout.sp;
+
     final x = system.cursorX(frame.quarters);
     final top = system.staffTops.first - sp * 1.5;
     final bottom = system.staffTops.last + sp * 5.5;
@@ -57,34 +61,39 @@ class PlaybackPainter extends CustomPainter {
       );
 
     for (final mark in frame.marks) {
-      final s = mark.staff;
-      final el = system.elements[s][mark.element];
+      final staffIndex = mark.staff;
+      final el = system.elements[staffIndex][mark.element];
+
       if (mark.glow > 0) {
         final halo = Paint()
           ..color = colors.sounding.withValues(alpha: 0.6 * mark.glow)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, sp * 0.7);
-        for (final h in el.heads) {
-          if (h.note.tiedFromBefore) {
+
+        for (final head in el.heads) {
+          if (head.note.tiedFromBefore) {
             continue;
           }
+
           canvas.drawCircle(
-            Offset(el.x + h.dx, _notes.staffY(s, h.position)),
+            Offset(el.x + head.dx, _notes.staffY(staffIndex, head.position)),
             sp * (0.9 + 0.5 * (1 - mark.glow)),
             halo,
           );
         }
       }
-      final part = layout.score.staves[s].part;
+
+      final part = layout.score.staves[staffIndex].part;
+
       _notes
         ..drawNote(
           canvas,
-          s,
+          staffIndex,
           el,
           Color.lerp(colors.sounding, colors.ink, mark.fade)!,
         )
         ..drawNoteNames(
           canvas,
-          s,
+          staffIndex,
           el,
           color: Color.lerp(colors.sounding, colors.part(part), mark.fade),
           scale: mark.pop,

@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_synth/src/data/soundfont_preset_names.dart';
+import 'package:music_synth/src/data/records/bank_program_record.dart';
+import 'package:music_synth/src/data/sound_font_preset_format.dart';
 
 Uint8List _chunk(String id, List<int> body) => Uint8List.fromList([
   ...ascii.encode(id),
@@ -40,7 +41,7 @@ void main() {
   test('given preset names with leftover bytes after their end '
       'when the names are read '
       'then each stops at its first zero byte', () {
-    final names = SoundFontPresetNames.read(
+    final names = const SoundFontPresetFormat().readNames(
       _soundFont([
         _preset(
           [...ascii.encode('Quintadena 4'), 0, 56, 0, 32, 0, 3, 151],
@@ -51,19 +52,25 @@ void main() {
       ]),
     );
 
-    expect(names, {(1, 73): 'Quintadena 4', (0, 0): 'Montre 8'});
+    expect(names, {
+      const BankProgramRecord(bank: 1, program: 73): 'Quintadena 4',
+      const BankProgramRecord(bank: 0, program: 0): 'Montre 8',
+    });
   });
 
   test('given a preset name with accents, as SoundFonts write them in Latin-1 '
       'when the names are read '
       'then the accents are kept', () {
-    final names = SoundFontPresetNames.read(
+    final names = const SoundFontPresetFormat().readNames(
       _soundFont([
         _preset(latin1.encode('Tromp. Rom. Récit'), 54, 1),
       ]),
     );
 
-    expect(names[(1, 54)], 'Tromp. Rom. Récit');
+    expect(
+      names[const BankProgramRecord(bank: 1, program: 54)],
+      'Tromp. Rom. Récit',
+    );
   });
 
   final jeux =
@@ -74,7 +81,7 @@ void main() {
     'when its names are read '
     'then none holds a control character',
     () {
-      final names = SoundFontPresetNames.read(
+      final names = const SoundFontPresetFormat().readNames(
         ByteData.sublistView(File(jeux).readAsBytesSync()),
       );
 
@@ -83,7 +90,10 @@ void main() {
         names.values.where((n) => n.codeUnits.any((c) => c < 32)),
         isEmpty,
       );
-      expect(names[(1, 73)], 'Quintadena 4');
+      expect(
+        names[const BankProgramRecord(bank: 1, program: 73)],
+        'Quintadena 4',
+      );
     },
     skip: !File(jeux).existsSync(),
   );

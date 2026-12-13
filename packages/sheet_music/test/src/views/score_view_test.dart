@@ -100,7 +100,7 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       expect(
-        (controller.store.state as ScoreViewStoreLaidOutState)
+        (controller.store.state as ScoreViewStoreSuccessState)
             .transition
             ?.started,
         isTrue,
@@ -123,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        (controller.store.state as ScoreViewStoreLaidOutState).transition,
+        (controller.store.state as ScoreViewStoreSuccessState).transition,
         isNull,
       );
       expect(height(tester), lessThan(full));

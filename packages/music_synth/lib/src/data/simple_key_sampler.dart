@@ -22,9 +22,11 @@ class SimpleKeySampler implements KeySampler {
     if (instrument != piano) {
       throw ArgumentError.value(instrument.name, 'instrument', 'Not offered');
     }
+
     final tones = await Isolate.run(
-      () => PianoToneSynthesizer.renderRange(lowest, highest),
+      () => const PianoToneSynthesizer().renderRange(lowest, highest),
     );
+
     return [for (final tone in tones) KeySampleEntity(tone)];
   }
 }

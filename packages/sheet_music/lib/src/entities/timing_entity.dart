@@ -22,8 +22,8 @@ class TimingEntity {
 
   double barStart(int bar) => secondsAt((bar - 1) * beatsPerBar.toDouble());
 
-  double barStartFrom(double seconds, int by) =>
-      barStart(barAt(seconds + _onTheLine) + by);
+  double barStartFrom(double seconds, int barCount) =>
+      barStart(barAt(seconds + _onTheLine) + barCount);
 
   static const _onTheLine = 0.05;
 

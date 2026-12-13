@@ -16,7 +16,7 @@ void main() {
       expect(s.firstBar, next);
       next = s.endBar;
       expect(s.right, lessThanOrEqualTo(800 + 1e-6));
-      final qs = s.slots.map((e) => e.$1).toList();
+      final qs = s.slots.map((e) => e.quarters).toList();
       expect(qs, [...qs]..sort());
     }
     expect(next, 40);
@@ -45,14 +45,18 @@ void main() {
   test('finds the line and cursor position for a score position', () {
     final layout = ScoreLayout.compute(_score(bars: 40), 800);
     final second = layout.systems[1];
-    final (q0, x0) = second.slots[0];
-    final (q1, x1) = second.slots[1];
+    final firstSlot = second.slots[0];
+    final secondSlot = second.slots[1];
+    final middle = (firstSlot.quarters + secondSlot.quarters) / 2;
 
     expect(layout.systemAt(-1), -1);
     expect(layout.systemAt(second.startQ + 0.1), 1);
-    expect(second.cursorX(q0), x0);
-    expect(second.cursorX((q0 + q1) / 2), closeTo((x0 + x1) / 2, 1e-9));
-    expect(second.quartersNear(x1 + 1), q1);
+    expect(second.cursorX(firstSlot.quarters), firstSlot.x);
+    expect(
+      second.cursorX(middle),
+      closeTo((firstSlot.x + secondSlot.x) / 2, 1e-9),
+    );
+    expect(second.quartersNear(secondSlot.x + 1), secondSlot.quarters);
   });
 
   test('stems point toward the middle line, seconds sit side by side', () {

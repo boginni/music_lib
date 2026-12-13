@@ -2,14 +2,14 @@ import 'dart:isolate';
 
 import '../../domain/entities/synth_song_entity.dart';
 
-sealed class SoundFontWorkerRequest {
-  const SoundFontWorkerRequest(this.reply);
+sealed class SoundFontWorkerParams {
+  const SoundFontWorkerParams(this.reply);
 
   final SendPort? reply;
 }
 
-class SynthesizeRequest extends SoundFontWorkerRequest {
-  const SynthesizeRequest(
+class SynthesizeWorkerParams extends SoundFontWorkerParams {
+  const SynthesizeWorkerParams(
     super.reply,
     this.notes,
     this.program, {
@@ -21,28 +21,28 @@ class SynthesizeRequest extends SoundFontWorkerRequest {
   final bool percussion;
 }
 
-class OpenMidiRequest extends SoundFontWorkerRequest {
-  const OpenMidiRequest(super.reply, this.bytes);
+class OpenMidiWorkerParams extends SoundFontWorkerParams {
+  const OpenMidiWorkerParams(super.reply, this.bytes);
 
   final TransferableTypedData bytes;
 }
 
-class OpenSongRequest extends SoundFontWorkerRequest {
-  const OpenSongRequest(super.reply, this.song);
+class OpenSongWorkerParams extends SoundFontWorkerParams {
+  const OpenSongWorkerParams(super.reply, this.song);
 
   final SynthSongEntity song;
 }
 
-class RenderSongRequest extends SoundFontWorkerRequest {
-  const RenderSongRequest(super.reply, this.song, this.from, this.to);
+class RenderSongWorkerParams extends SoundFontWorkerParams {
+  const RenderSongWorkerParams(super.reply, this.song, this.from, this.to);
 
   final int song;
   final int from;
   final int to;
 }
 
-class CloseSongRequest extends SoundFontWorkerRequest {
-  const CloseSongRequest(this.song) : super(null);
+class CloseSongWorkerParams extends SoundFontWorkerParams {
+  const CloseSongWorkerParams(this.song) : super(null);
 
   final int song;
 }

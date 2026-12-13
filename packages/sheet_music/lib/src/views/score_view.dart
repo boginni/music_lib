@@ -53,23 +53,26 @@ class _ScoreViewState extends State<ScoreView>
     _parts
       ..addListener(_onPartsMoved)
       ..addStatusListener(_onPartsDone);
+
     controller.store.addListener(_onStore);
     widget.playhead.addListener(_onPlayhead);
 
-    if (controller.store.state case ScoreViewStoreLaidOutState(
-      transition: final t?,
-    ) when t.started) {
-      _parts.forward(from: t.time);
+    if (controller.store.state case ScoreViewStoreSuccessState(
+      transition: final shownTransition?,
+    ) when shownTransition.started) {
+      _parts.forward(from: shownTransition.time);
     }
   }
 
   @override
   void didUpdateWidget(ScoreView old) {
     super.didUpdateWidget(old);
+
     if (old.controller.store != controller.store) {
       old.controller.store.removeListener(_onStore);
       controller.store.addListener(_onStore);
     }
+
     if (old.playhead != widget.playhead) {
       old.playhead.removeListener(_onPlayhead);
       widget.playhead.addListener(_onPlayhead);
@@ -94,21 +97,25 @@ class _ScoreViewState extends State<ScoreView>
 
   void _onStore() {
     final transition = switch (controller.store.state) {
-      ScoreViewStoreLaidOutState(:final transition) => transition,
+      ScoreViewStoreSuccessState(:final transition) => transition,
       _ => null,
     };
+
     if (transition == null) {
       _parts.stop();
     } else if (!transition.started) {
       controller.startParts();
       _parts.forward(from: 0);
     }
+
     controller.showPlayhead(widget.playhead);
   }
 
   void _onPlayhead() {
     final sideways = controller.store.sideways;
+
     controller.showPlayhead(widget.playhead);
+
     final target = controller.follow(
       widget.playhead,
       sideways: sideways.hasClients
@@ -120,9 +127,11 @@ class _ScoreViewState extends State<ScoreView>
             )
           : null,
     );
+
     switch (target) {
       case ScrollToSystemEntity(:final index):
         final context = controller.store.lineKey(index).currentContext;
+
         if (context != null) {
           Scrollable.ensureVisible(
             context,
@@ -131,6 +140,7 @@ class _ScoreViewState extends State<ScoreView>
             curve: Curves.easeOut,
           );
         }
+
       case ScrollSidewaysEntity(:final offset):
         sideways.animateTo(
           offset,
@@ -142,8 +152,8 @@ class _ScoreViewState extends State<ScoreView>
   }
 
   void _onSeek(int system, double dx) {
-    if (controller.seekAt(system, dx) case final at?) {
-      widget.onSeek(at);
+    if (controller.seekAt(system, dx) case final position?) {
+      widget.onSeek(position);
     }
   }
 
@@ -156,13 +166,15 @@ class _ScoreViewState extends State<ScoreView>
             controller.resize(constraints.maxWidth);
           }
         });
+
         return ValueListenableBuilder(
           valueListenable: controller.store,
           builder: (context, state, child) {
             final store = controller.store;
+
             return switch (state) {
               ScoreViewStoreInitialState() => const SizedBox.shrink(),
-              ScoreViewStoreAllHiddenState() => ScoreAllHiddenComponent(
+              ScoreViewStoreEmptyState() => ScoreAllHiddenComponent(
                 text: widget.allHiddenText,
                 colors: widget.colors,
               ),

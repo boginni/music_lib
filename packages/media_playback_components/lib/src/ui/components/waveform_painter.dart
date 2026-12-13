@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-// start, end and position are fractions of the recording (0..1).
+/// start, end and position are fractions of the recording (0..1).
 class WaveformPainter extends CustomPainter {
   WaveformPainter({
     required this.peaks,
@@ -30,27 +30,35 @@ class WaveformPainter extends CustomPainter {
       Rect.fromLTRB(start * size.width, 0, end * size.width, size.height),
       Paint()..color = highlight,
     );
+
     if (peaks.isNotEmpty) {
       final mid = size.height / 2;
+
       final step = size.width / peaks.length;
-      final on = Paint()
+      final selectedPaint = Paint()
         ..color = selected
         ..strokeWidth = math.max(1, step * 0.7);
+
       final off = Paint()
         ..color = unselected
-        ..strokeWidth = on.strokeWidth;
-      for (final (i, p) in peaks.indexed) {
+        ..strokeWidth = selectedPaint.strokeWidth;
+
+      for (var i = 0; i < peaks.length; i++) {
         final x = (i + 0.5) * step;
-        final f = x / size.width;
-        final h = math.max(1, p * mid * 0.95);
+        final fraction = x / size.width;
+
+        final barHeight = math.max(1, peaks[i] * mid * 0.95);
+
         canvas.drawLine(
-          Offset(x, mid - h),
-          Offset(x, mid + h),
-          f >= start && f <= end ? on : off,
+          Offset(x, mid - barHeight),
+          Offset(x, mid + barHeight),
+          fraction >= start && fraction <= end ? selectedPaint : off,
         );
       }
     }
+
     final x = position.clamp(0.0, 1.0) * size.width;
+
     canvas.drawLine(
       Offset(x, 0),
       Offset(x, size.height),

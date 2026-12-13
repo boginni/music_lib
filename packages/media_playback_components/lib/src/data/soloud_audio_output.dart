@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:music_synth/music_synth.dart';
 
-// For apps that already play through SoLoud, and wherever there is no PipeWire.
+/// For apps that already play through SoLoud, and wherever there is no PipeWire.
 class SoLoudAudioOutput implements AudioOutput {
   const SoLoudAudioOutput(this.soloud);
 
@@ -15,14 +15,17 @@ class SoLoudAudioOutput implements AudioOutput {
     if (!soloud.isInitialized) {
       await soloud.init();
     }
+
     final source = soloud.setBufferStream(
       bufferingType: BufferingType.released,
       bufferingTimeNeeds: 0.05,
-      sampleRate: PcmFormat.sampleRate,
+      sampleRate: pcmSampleRate,
       channels: Channels.stereo,
     );
     final handle = soloud.play(source);
+
     soloud.setProtectVoice(handle, true);
+
     return _SoLoudSink(soloud, source);
   }
 }

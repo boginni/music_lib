@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Breaking: classes that only held statics are gone. `PcmFormat.sampleRate` and
+  `PcmFormat.channels` are `pcmSampleRate` and `pcmChannels`, `PcmMixer.mix` is
+  `mixPcm`, and `HeldNoteRecorder.record` is `const HeldNoteReader().record`.
 - `SoundFontKeySampler.instruments`: preset names end at their first zero byte, so
   what a font leaves after it no longer shows as symbols (`dart_melty_soundfont`
   keeps it; Jeux 1.4 has it in 181 of 204 names).

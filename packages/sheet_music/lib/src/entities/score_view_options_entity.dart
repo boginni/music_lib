@@ -31,14 +31,14 @@ class ScoreViewOptionsEntity {
 
   final bool fillWithBlankBars;
 
-  bool engravesDifferently(ScoreViewOptionsEntity other) =>
-      !setEquals(other.hiddenStaves, hiddenStaves) ||
-      other.staffSpace != staffSpace ||
-      other.horizontal != horizontal ||
-      other.fingering != fingering ||
-      other.trailingBars != trailingBars ||
-      other.fillWithBlankBars != fillWithBlankBars ||
-      !listEquals(other.noteNames, noteNames);
+  bool engravesDifferently(ScoreViewOptionsEntity otherOptions) =>
+      !setEquals(otherOptions.hiddenStaves, hiddenStaves) ||
+      otherOptions.staffSpace != staffSpace ||
+      otherOptions.horizontal != horizontal ||
+      otherOptions.fingering != fingering ||
+      otherOptions.trailingBars != trailingBars ||
+      otherOptions.fillWithBlankBars != fillWithBlankBars ||
+      !listEquals(otherOptions.noteNames, noteNames);
 
   ScoreViewOptionsEntity copyWith({
     Set<String>? hiddenParts,

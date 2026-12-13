@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'records/part_color_record.dart';
+
 class ScoreColors {
   const ScoreColors({
     required this.ink,
@@ -11,8 +13,8 @@ class ScoreColors {
     this.fontFamily,
   });
 
-  // The paper is black whatever the theme, unless followTheme: then a light
-  // theme gets white paper and black ink.
+  /// The paper is black whatever the theme, unless followTheme: then a light
+  /// theme gets white paper and black ink.
   static ScoreColors of(
     ColorScheme scheme,
     List<String> partIds, {
@@ -20,14 +22,16 @@ class ScoreColors {
     bool followTheme = false,
   }) {
     if (followTheme && scheme.brightness == Brightness.light) {
-      return _light(scheme, partIds, fontFamily: fontFamily);
+      return _lightColors(scheme, partIds, fontFamily: fontFamily);
     }
+
     final sheet = sheetScheme(scheme);
     final vibrant = ColorScheme.fromSeed(
       seedColor: scheme.primary,
       brightness: Brightness.dark,
       dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
     );
+
     return ScoreColors(
       fontFamily: fontFamily,
       paper: sheetPaper,
@@ -39,12 +43,13 @@ class ScoreColors {
         vibrant.primary,
       ).withSaturation(1).withLightness(0.66).toColor(),
       parts: {
-        for (final (i, id) in partIds.indexed) id: partColor(scheme, i),
+        for (var i = 0; i < partIds.length; i++)
+          partIds[i]: partColor(scheme, i),
       },
     );
   }
 
-  static ScoreColors _light(
+  static ScoreColors _lightColors(
     ColorScheme scheme,
     List<String> partIds, {
     String? fontFamily,
@@ -53,6 +58,7 @@ class ScoreColors {
       seedColor: scheme.primary,
       dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
     );
+
     return ScoreColors(
       fontFamily: fontFamily,
       paper: sheetLightPaper,
@@ -63,8 +69,8 @@ class ScoreColors {
         vibrant.primary,
       ).withSaturation(1).withLightness(0.45).toColor(),
       parts: {
-        for (final (i, id) in partIds.indexed)
-          id: partColor(scheme, i, brightness: Brightness.light),
+        for (var i = 0; i < partIds.length; i++)
+          partIds[i]: partColor(scheme, i, brightness: Brightness.light),
       },
     );
   }
@@ -93,9 +99,9 @@ class ScoreColors {
       other.fontFamily == fontFamily &&
       _sameParts(other.parts);
 
-  bool _sameParts(Map<String, Color> other) =>
-      other.length == parts.length &&
-      parts.entries.every((e) => other[e.key] == e.value);
+  bool _sameParts(Map<String, Color> otherParts) =>
+      otherParts.length == parts.length &&
+      parts.entries.every((e) => otherParts[e.key] == e.value);
 
   @override
   int get hashCode => Object.hash(ink, lines, paper, parts.length);
@@ -114,7 +120,7 @@ ColorScheme sheetScheme(ColorScheme scheme, {bool followTheme = false}) =>
         brightness: Brightness.dark,
       );
 
-final _partColors = <(int, int, Brightness), Color>{};
+final _partColors = <PartColorRecord, Color>{};
 
 Color partColor(
   ColorScheme scheme,
@@ -122,11 +128,20 @@ Color partColor(
   Brightness brightness = Brightness.dark,
 }) {
   final seed = scheme.primary;
-  return _partColors.putIfAbsent((seed.toARGB32(), index, brightness), () {
-    final hsl = HSLColor.fromColor(seed);
-    return ColorScheme.fromSeed(
-      seedColor: hsl.withHue((hsl.hue + index * 137.508) % 360).toColor(),
+
+  return _partColors.putIfAbsent(
+    PartColorRecord(
+      seed: seed.toARGB32(),
+      index: index,
       brightness: brightness,
-    ).primary;
-  });
+    ),
+    () {
+      final hsl = HSLColor.fromColor(seed);
+
+      return ColorScheme.fromSeed(
+        seedColor: hsl.withHue((hsl.hue + index * 137.508) % 360).toColor(),
+        brightness: brightness,
+      ).primary;
+    },
+  );
 }

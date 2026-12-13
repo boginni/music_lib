@@ -19,7 +19,7 @@ void main() {
   test('given a sound that dies away '
       'when it is recorded '
       'then it is cut once silent', () {
-    final note = HeldNoteRecorder.record(
+    final note = const HeldNoteReader().record(
       source((t) => t < 1.2 ? math.sin(2 * math.pi * 220 * t) : 0),
       sampleRate: rate,
       frequency: 220,
@@ -34,7 +34,7 @@ void main() {
   test('given a sound still decaying when time runs out '
       'when it is recorded '
       'then it fades out', () {
-    final note = HeldNoteRecorder.record(
+    final note = const HeldNoteReader().record(
       source((t) => math.exp(-t) * math.sin(2 * math.pi * 110 * t)),
       sampleRate: rate,
       frequency: 110,
@@ -50,7 +50,7 @@ void main() {
       'when it is recorded '
       'then it loops seamlessly', () {
     double wave(double t) => math.sin(2 * math.pi * 261.6 * t);
-    final note = HeldNoteRecorder.record(
+    final note = const HeldNoteReader().record(
       source(wave),
       sampleRate: rate,
       frequency: 261.6,
@@ -72,7 +72,7 @@ void main() {
   test('given a key the instrument has no sound for '
       'when it is recorded '
       'then there is no note', () {
-    final note = HeldNoteRecorder.record(
+    final note = const HeldNoteReader().record(
       source((_) => 0),
       sampleRate: rate,
       frequency: 440,

@@ -17,7 +17,7 @@ The same rules as music_transcriber's UI features apply:
 - **Stores hold all state.**
   - `ScoreViewStore` is a `ValueListenable<ScoreViewStoreState>`, one state per thing
     the view shows: `initial` (blank, before there are a score and a width),
-    `allHidden`, `line` (one sideways line) and `lines`. The layout, the part
+    `empty` (every part hidden), `line` (one sideways line) and `lines`. The layout, the part
     transition and its collapses exist only in `line` / `lines`. Next to the state,
     plain fields hold what exists whatever it is: the score and timing, the options,
     the width, and the sideways `ScrollController` and line keys, which it creates and

@@ -5,6 +5,8 @@ import '../../domain/entities/synth_instrument_entity.dart';
 import '../../domain/entities/track_source_enum.dart';
 import '../entities/synth_mixer_texts_entity.dart';
 import 'synth_instrument_dropdown_widget.dart';
+import 'synth_track_header_widget.dart';
+import 'track_source_field.dart';
 
 class SynthTrackCardWidget extends StatelessWidget {
   const SynthTrackCardWidget({
@@ -43,14 +45,19 @@ class SynthTrackCardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
     final hasSynth = track.hasSynth;
+
     final offered = SynthInstrumentEntity.offeredFor(
       instruments,
       percussion: track.percussion,
     );
     final known = offered.any((i) => i.program == track.program);
+
     final on = track.isOn(shown: shown);
+
     final tint = color ?? scheme.primary;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
@@ -82,70 +89,16 @@ class SynthTrackCardWidget extends StatelessWidget {
             crossAxisAlignment: .start,
             spacing: 4,
             children: [
-              Row(
-                spacing: 6,
-                children: [
-                  if (color case final color?)
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  Expanded(
-                    child: Text(
-                      name,
-                      style: theme.textTheme.titleSmall,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (notes case final n?)
-                    Text(
-                      texts.xNotes(n),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  if (shown case final shown?)
-                    IconButton(
-                      key: ValueKey('eye-${track.id}'),
-                      visualDensity: VisualDensity.compact,
-                      tooltip: shown ? texts.hideOnSheet : texts.showOnSheet,
-                      onPressed: () => onShow?.call(!shown),
-                      icon: Icon(
-                        shown
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                    ),
-                ],
+              SynthTrackHeaderWidget(
+                trackId: track.id,
+                name: name,
+                texts: texts,
+                color: color,
+                notes: notes,
+                shown: shown,
+                onShow: onShow,
               ),
-              SegmentedButton<TrackSourceEnum>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                segments: [
-                  ButtonSegment(
-                    value: TrackSourceEnum.off,
-                    label: Text(texts.off),
-                  ),
-                  if (hasSynth)
-                    ButtonSegment(
-                      value: TrackSourceEnum.synth,
-                      label: Text(texts.synth),
-                      tooltip: texts.synthTooltip,
-                    ),
-                  if (track.originalUrl != null)
-                    ButtonSegment(
-                      value: TrackSourceEnum.original,
-                      label: Text(texts.original),
-                      tooltip: texts.originalTooltip,
-                    ),
-                ],
-                selected: {track.source},
-                onSelectionChanged: (s) => onSource(s.first),
-              ),
+              TrackSourceField(track: track, texts: texts, onChanged: onSource),
               ?action,
               if (hasSynth && instrumentPicker != null)
                 instrumentPicker!

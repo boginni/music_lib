@@ -7,7 +7,7 @@ sealed class ScoreViewStoreState {
 
   const factory ScoreViewStoreState.initial() = ScoreViewStoreInitialState;
 
-  const factory ScoreViewStoreState.allHidden() = ScoreViewStoreAllHiddenState;
+  const factory ScoreViewStoreState.empty() = ScoreViewStoreEmptyState;
 
   const factory ScoreViewStoreState.line({
     required ScoreLayout layout,
@@ -26,12 +26,13 @@ final class ScoreViewStoreInitialState extends ScoreViewStoreState {
   const ScoreViewStoreInitialState();
 }
 
-final class ScoreViewStoreAllHiddenState extends ScoreViewStoreState {
-  const ScoreViewStoreAllHiddenState();
+/// Every part is hidden.
+final class ScoreViewStoreEmptyState extends ScoreViewStoreState {
+  const ScoreViewStoreEmptyState();
 }
 
-sealed class ScoreViewStoreLaidOutState extends ScoreViewStoreState {
-  const ScoreViewStoreLaidOutState({
+sealed class ScoreViewStoreSuccessState extends ScoreViewStoreState {
+  const ScoreViewStoreSuccessState({
     required this.layout,
     this.transition,
     this.collapses = const [],
@@ -46,7 +47,7 @@ sealed class ScoreViewStoreLaidOutState extends ScoreViewStoreState {
       system < collapses.length ? collapses[system] : null;
 }
 
-final class ScoreViewStoreLineState extends ScoreViewStoreLaidOutState {
+final class ScoreViewStoreLineState extends ScoreViewStoreSuccessState {
   const ScoreViewStoreLineState({
     required super.layout,
     super.transition,
@@ -54,7 +55,7 @@ final class ScoreViewStoreLineState extends ScoreViewStoreLaidOutState {
   });
 }
 
-final class ScoreViewStoreLinesState extends ScoreViewStoreLaidOutState {
+final class ScoreViewStoreLinesState extends ScoreViewStoreSuccessState {
   const ScoreViewStoreLinesState({
     required super.layout,
     super.transition,

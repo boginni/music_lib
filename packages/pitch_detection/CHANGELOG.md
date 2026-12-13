@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Breaking: `PitchClassMapper` is `PitchClassFormat`, and `Fft.magnitudes` is
+  `fftMagnitudes`.
+- Breaking: `MultiPitchReadingEntity.pitches` holds `PitchStrengthRecord`s, a
+  class with the same fields as the record it was.
 - `PitchDetector.detect` returns a `PitchReadingEntity`: the window's loudness
   (`rms`), its pitch and its `clarity` (0 to 1). `detectFrequency` is unchanged.
 - `PitchDetectionConfigEntity.method` (`PitchMethodEnum`: `autocorrelation`, the

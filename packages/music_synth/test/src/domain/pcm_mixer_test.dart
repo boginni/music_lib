@@ -24,8 +24,8 @@ void main() {
       ).withPcm(TrackSourceEnum.original, Int16List.fromList([9, 9, 9, 9]));
       final tracks = [a, b, off];
 
-      expect(PcmMixer.mix(tracks, 0, 2, master: 1), [2000, 0, 32767, 32767]);
-      expect(PcmMixer.mix(tracks, 1, 3, master: 1), [32767, 32767, 0, 0]);
+      expect(mixPcm(tracks, 0, 2, master: 1), [2000, 0, 32767, 32767]);
+      expect(mixPcm(tracks, 1, 3, master: 1), [32767, 32767, 0, 0]);
     },
   );
 
@@ -41,7 +41,7 @@ void main() {
         source: TrackSourceEnum.original,
       ).withPcm(TrackSourceEnum.original, Int16List.fromList([500, 500]));
 
-      expect(PcmMixer.mix([track], 0, 1, master: 1, speed: 0.5), [0, 0]);
+      expect(mixPcm([track], 0, 1, master: 1, speed: 0.5), [0, 0]);
     },
   );
 }

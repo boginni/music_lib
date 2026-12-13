@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_synth/music_synth.dart';
@@ -10,7 +11,7 @@ final _soundFont =
         'fluid_r3_gm.sf2';
 
 double _rms(Int16List pcm, double from, double to) {
-  const rate = PcmFormat.sampleRate;
+  const rate = pcmSampleRate;
   final a = (from * rate).round() * 2;
   final b = (to * rate).round() * 2;
   var sum = 0.0;
@@ -94,7 +95,7 @@ void main() {
         SynthesizeParamsEntity(notes: notes, program: 40),
       );
 
-      expect(piano.length, (3 + 2) * PcmFormat.sampleRate * 2);
+      expect(piano.length, (3 + 2) * pcmSampleRate * 2);
       expect(_rms(piano, 0.1, 0.9), greaterThan(1e4));
       expect(_rms(piano, 4.5, 5), lessThan(_rms(piano, 0.1, 0.9) / 100));
       expect(piano, isNot(equals(violin)));
@@ -120,7 +121,7 @@ void main() {
 
       await synth.synthesize(SynthesizeParamsEntity(notes: notes, program: 0));
 
-      print('3 min rendered in ${watch.elapsedMilliseconds} ms');
+      debugPrint('3 min rendered in ${watch.elapsedMilliseconds} ms');
       expect(watch.elapsed, lessThan(const Duration(seconds: 30)));
     },
     skip: !File(_soundFont).existsSync(),

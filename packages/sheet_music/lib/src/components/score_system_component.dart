@@ -41,6 +41,7 @@ class ScoreSystemComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final system = layout.systems[index];
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (d) => onTapAt(d.localPosition.dx),

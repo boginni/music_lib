@@ -13,7 +13,7 @@ class SynthMediaEngine implements MediaEngine {
     this.readers = const [MidiSongReader()],
   });
 
-  // Asked at each song, so a SoundFont chosen meanwhile is heard.
+  /// Asked at each song, so a SoundFont chosen meanwhile is heard.
   final Future<SongSynth> Function() synth;
   final SongPlayer player;
   final List<SongReader> readers;
@@ -24,6 +24,7 @@ class SynthMediaEngine implements MediaEngine {
   @override
   Future<MediaPlayback> open(MediaEntity media) async {
     final reader = readers.firstWhere((r) => r.supports(media));
+
     return _SongPlayback(await reader.open(media, await synth()), player);
   }
 }
@@ -31,13 +32,13 @@ class SynthMediaEngine implements MediaEngine {
 class _SongPlayback implements MediaPlayback {
   const _SongPlayback(this.song, this.player);
 
-  static const _rate = PcmFormat.sampleRate;
+  static const _rate = pcmSampleRate;
 
   final SongRendering song;
   final SongPlayer player;
 
   @override
-  Duration get length => _at(song.frames);
+  Duration get length => _timeOf(song.frames);
 
   @override
   Future<void> play({
@@ -48,7 +49,7 @@ class _SongPlayback implements MediaPlayback {
   }) => player.play(
     song,
     from: from.inMicroseconds * _rate ~/ Duration.microsecondsPerSecond,
-    onFrame: (frame) => onPosition(_at(frame)),
+    onFrame: (frame) => onPosition(_timeOf(frame)),
     onEnd: onEnd,
     onError: onError,
   );
@@ -62,6 +63,6 @@ class _SongPlayback implements MediaPlayback {
     song.close();
   }
 
-  static Duration _at(int frame) =>
+  static Duration _timeOf(int frame) =>
       Duration(microseconds: frame * Duration.microsecondsPerSecond ~/ _rate);
 }

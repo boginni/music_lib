@@ -15,7 +15,7 @@ void main() {
       final output = FakeAudioOutput();
       final player = PcmPlayer(output);
       final pcm = Int16List.fromList(
-        List.generate(PcmFormat.sampleRate ~/ 20 * 2, (i) => i % 100),
+        List.generate(pcmSampleRate ~/ 20 * 2, (i) => i % 100),
       );
       final ended = Completer<void>();
 

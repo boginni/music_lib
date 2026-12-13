@@ -1,5 +1,12 @@
 ## Unreleased
 
+- Breaking: `ScoreViewStoreState.allHidden` is `empty` (`ScoreViewStoreEmptyState`),
+  `ScoreViewStoreLaidOutState` is `ScoreViewStoreSuccessState`, `NameBand` is
+  `NameBandLayout`, `Spacing` and `Engraving` are the constants `spacing` and
+  `engraving`, and an `ElementLayout` no longer changes once laid out.
+- Breaking: records are now classes, with the same fields: a trace's `points`
+  (`ScoreTracePointRecord`), a collapse's `bands` (`VerticalBandRecord`) and
+  `SystemLayout.slots` (`CursorSlotRecord`).
 - Added `followTheme` to `ScoreColors.of` and `sheetScheme`: with a light
   theme, white paper (`sheetLightPaper`) and black ink and lines
   (`sheetLightInk`), the playhead and parts in light colors

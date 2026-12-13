@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_synth/src/data/synth/song_event.dart';
-import 'package:music_synth/src/data/synth/song_events.dart';
-import 'package:music_synth/src/data/synth/song_notes.dart';
+import 'package:music_synth/src/data/synth/song_event_format.dart';
+import 'package:music_synth/src/data/synth/song_notes_format.dart';
 import 'package:music_synth/music_synth.dart';
 
 import '../../../fixtures/midi_fixture.dart';
@@ -14,7 +14,7 @@ void main() {
     'when the song is turned into events '
     'then it is let go once, at its last end',
     () {
-      final events = SongEvents.ofSong(
+      final events = const SongEventFormat().ofSong(
         SynthSongEntity(
           tracks: [
             SynthSongTrackEntity(
@@ -36,7 +36,7 @@ void main() {
     'then the kit is on the percussion channel',
     () {
       final hit = Float64List.fromList([0, 0.1, 38]);
-      final events = SongEvents.ofSong(
+      final events = const SongEventFormat().ofSong(
         SynthSongEntity(
           tracks: [
             SynthSongTrackEntity(notes: hit, program: 40),
@@ -58,8 +58,8 @@ void main() {
     'when the file is read as notes '
     'then it lasts until the pedal comes up',
     () {
-      final song = SongNotes.of(
-        SongEvents.ofMidi(
+      final song = const SongNotesFormat().songOf(
+        const SongEventFormat().ofMidi(
           midiFixture([
             (0, [0xC0, 40]),
             (0, [0xB0, 64, 127]),

@@ -49,7 +49,7 @@ void main() {
       final half = await pumpLines(
         tester,
         collapse: const CollapseEntity(
-          bands: [(0, 40)],
+          bands: [VerticalBandRecord(top: 0, bottom: 40)],
           fade: 1,
           shrink: 0.5,
         ),

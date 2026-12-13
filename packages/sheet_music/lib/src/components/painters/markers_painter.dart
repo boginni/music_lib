@@ -20,21 +20,30 @@ class MarkersPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final system = layout.systems[index];
+
     final sp = layout.sp;
+
     final top = system.staffTops.first - sp * 2.5;
+
     final bottom = system.staffTops.last + sp * 5;
+
     for (final marker in markers) {
       final x = layout.markerX(index, marker);
+
       if (x == null) {
         continue;
       }
+
       final paint = Paint()..color = marker.color;
+
       canvas.drawLine(
         Offset(x, top),
         Offset(x, bottom),
         paint..strokeWidth = math.max(2, sp * 0.25),
       );
+
       final into = marker.kind == ScoreMarkerKindEnum.start ? 1 : -1;
+
       canvas.drawPath(
         Path()
           ..moveTo(x, top)
@@ -50,9 +59,14 @@ class MarkersPainter extends CustomPainter {
   bool shouldRepaint(MarkersPainter old) =>
       old.layout != layout ||
       old.index != index ||
-      !_same(old.markers, markers);
+      !_areSame(old.markers, markers);
 
-  static bool _same(List<ScoreMarkerEntity> a, List<ScoreMarkerEntity> b) =>
-      a.length == b.length &&
-      [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((s) => s);
+  static bool _areSame(
+    List<ScoreMarkerEntity> markers,
+    List<ScoreMarkerEntity> otherMarkers,
+  ) =>
+      markers.length == otherMarkers.length &&
+      [
+        for (var i = 0; i < markers.length; i++) markers[i] == otherMarkers[i],
+      ].every((s) => s);
 }

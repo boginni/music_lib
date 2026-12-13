@@ -13,6 +13,7 @@ class SidewaysScrollController extends ScrollController {
     if (position.hasPixels) {
       _left = position.pixels;
     }
+
     super.detach(position);
   }
 }

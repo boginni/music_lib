@@ -35,7 +35,7 @@ void main() {
     'then everything from there is heard in order, rendered in pieces',
     () async {
       const from = 1000;
-      final song = FakeSongRendering(from + PcmFormat.sampleRate);
+      final song = FakeSongRendering(from + pcmSampleRate);
       final ended = Completer<void>();
 
       await play(song, from: from, onEnd: ended.complete);
@@ -74,7 +74,7 @@ void main() {
       final failed = Completer<Object>();
 
       await play(
-        FakeSongRendering(PcmFormat.sampleRate * 10, failsAfter: 1),
+        FakeSongRendering(pcmSampleRate * 10, failsAfter: 1),
         onError: failed.complete,
       );
 

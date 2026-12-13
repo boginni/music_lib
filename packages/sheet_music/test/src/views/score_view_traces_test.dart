@@ -50,7 +50,10 @@ void main() {
       final before = builds;
       const stroke = ScoreTraceEntity(
         note: 72,
-        points: [(0, 0), (3, 0)],
+        points: [
+          ScoreTracePointRecord(quarters: 0, cents: 0),
+          ScoreTracePointRecord(quarters: 3, cents: 0),
+        ],
         color: red,
       );
 
@@ -59,7 +62,7 @@ void main() {
 
       expect(builds, before);
       final layout =
-          (controller.store.state as ScoreViewStoreLaidOutState).layout;
+          (controller.store.state as ScoreViewStoreSuccessState).layout;
       final [from, to] = layout.tracePaths(0, stroke).single;
       final middle = Offset((from.dx + to.dx) / 2, from.dy);
       final render =
@@ -113,7 +116,10 @@ void main() {
     await tester.pump();
     const dots = ScoreTraceEntity(
       note: 72,
-      points: [(0, 0), (3, 0)],
+      points: [
+        ScoreTracePointRecord(quarters: 0, cents: 0),
+        ScoreTracePointRecord(quarters: 3, cents: 0),
+      ],
       color: red,
       dots: true,
     );
@@ -122,7 +128,7 @@ void main() {
     await tester.pump();
 
     final layout =
-        (controller.store.state as ScoreViewStoreLaidOutState).layout;
+        (controller.store.state as ScoreViewStoreSuccessState).layout;
     final [from, to] = layout.tracePaths(0, dots).single;
     final render =
         boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;

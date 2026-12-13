@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pitch_detection/pitch_detection.dart';
 
 void main() {
-  const mapper = PitchClassMapper();
+  const mapper = PitchClassFormat();
 
   test('given 440 Hz when mapping then it is A4 with no offset', () {
     final pitch = mapper.map(440);
@@ -57,7 +57,7 @@ void main() {
   test('given A4 and middle C '
       'when mapped '
       'then their MIDI numbers are 69 and 60', () {
-    const mapper = PitchClassMapper();
+    const mapper = PitchClassFormat();
 
     expect(mapper.map(440).midiNumber, 69);
     expect(mapper.map(261.63).midiNumber, 60);

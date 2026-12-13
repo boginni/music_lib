@@ -6,7 +6,7 @@ enum ClefEnum {
 
   percussion,
 
-  // The C clef on the middle line: the viola's.
+  /// The C clef on the middle line: the viola's.
   alto;
 
   int get bottomLine => switch (this) {

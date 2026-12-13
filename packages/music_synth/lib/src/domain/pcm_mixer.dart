@@ -3,30 +3,36 @@ import 'dart:typed_data';
 
 import 'entities/mix_track_entity.dart';
 
-abstract final class PcmMixer {
-  static Int16List mix(
-    List<MixTrackEntity> tracks,
-    int from,
-    int to, {
-    required double master,
-    double speed = 1,
-  }) {
-    final out = Float32List((to - from) * 2);
-    for (final t in tracks) {
-      final pcm = t.activePcmAt(speed);
-      if (pcm == null || t.volume == 0) {
-        continue;
-      }
-      final gain = t.volume * master;
-      final end = math.min(to * 2, pcm.length);
-      for (var i = from * 2; i < end; i++) {
-        out[i - from * 2] += pcm[i] * gain;
-      }
+Int16List mixPcm(
+  List<MixTrackEntity> tracks,
+  int startFrame,
+  int endFrame, {
+  required double master,
+  double speed = 1,
+}) {
+  final sums = Float32List((endFrame - startFrame) * 2);
+
+  for (final track in tracks) {
+    final pcm = track.activePcmAt(speed);
+
+    if (pcm == null || track.volume == 0) {
+      continue;
     }
-    final mixed = Int16List(out.length);
-    for (var i = 0; i < out.length; i++) {
-      mixed[i] = out[i].round().clamp(-32768, 32767);
+
+    final gain = track.volume * master;
+
+    final end = math.min(endFrame * 2, pcm.length);
+
+    for (var i = startFrame * 2; i < end; i++) {
+      sums[i - startFrame * 2] += pcm[i] * gain;
     }
-    return mixed;
   }
+
+  final mixed = Int16List(sums.length);
+
+  for (var i = 0; i < sums.length; i++) {
+    mixed[i] = sums[i].round().clamp(-32768, 32767);
+  }
+
+  return mixed;
 }

@@ -5,33 +5,43 @@ import 'package:dart_melty_soundfont/soundfont.dart';
 
 import '../../domain/entities/pcm_format.dart';
 import '../../domain/entities/synth_song_entity.dart';
-import 'song_events.dart';
+import 'song_event_format.dart';
 import 'song_renderer.dart';
 import 'soundfont_renderer.dart';
 import 'soundfont_worker_request.dart';
+import '../records/sound_font_isolate_record.dart';
+import 'records/opened_song_record.dart';
+import 'records/sound_font_preset_record.dart';
+import 'records/worker_ready_record.dart';
 
-// The isolate that owns the parsed SoundFont and the songs open on it.
+/// The isolate that owns the parsed SoundFont and the songs open on it.
 class SoundFontWorker {
   const SoundFontWorker(this._isolate, this._requests, this.presets);
 
   final Isolate _isolate;
   final SendPort _requests;
-  final List<(int, String, bool)> presets;
+  final List<SoundFontPresetRecord> presets;
 
   static Future<SoundFontWorker> spawn(ByteData soundFont) async {
     final ready = ReceivePort();
-    final isolate = await Isolate.spawn(_main, (
-      ready.sendPort,
-      TransferableTypedData.fromList([Uint8List.sublistView(soundFont)]),
-    ));
+    final isolate = await Isolate.spawn(
+      _runWorker,
+      SoundFontIsolateRecord(
+        replies: ready.sendPort,
+        bytes: TransferableTypedData.fromList([
+          Uint8List.sublistView(soundFont),
+        ]),
+      ),
+    );
+
     final answer = await ready.first;
+
     ready.close();
-    if (answer case (
-      final SendPort requests,
-      final List<(int, String, bool)> presets,
-    )) {
-      return SoundFontWorker(isolate, requests, presets);
+
+    if (answer is WorkerReadyRecord) {
+      return SoundFontWorker(isolate, answer.requests, answer.presets);
     }
+
     throw StateError('$answer');
   }
 
@@ -39,8 +49,8 @@ class SoundFontWorker {
     Float64List notes,
     int program, {
     required bool percussion,
-  }) => _pcm(
-    (reply) => SynthesizeRequest(
+  }) => _askForPcm(
+    (reply) => SynthesizeWorkerParams(
       reply,
       TransferableTypedData.fromList([notes]),
       program,
@@ -48,100 +58,127 @@ class SoundFontWorker {
     ),
   );
 
-  Future<(int, int)> openMidi(Uint8List bytes) => _opened(
-    (reply) => OpenMidiRequest(reply, TransferableTypedData.fromList([bytes])),
+  Future<OpenedSongRecord> openMidi(Uint8List bytes) => _askForSong(
+    (reply) =>
+        OpenMidiWorkerParams(reply, TransferableTypedData.fromList([bytes])),
   );
 
-  Future<(int, int)> openSong(SynthSongEntity song) =>
-      _opened((reply) => OpenSongRequest(reply, song));
+  Future<OpenedSongRecord> openSong(SynthSongEntity song) =>
+      _askForSong((reply) => OpenSongWorkerParams(reply, song));
 
-  Future<Int16List> render(int song, int from, int to) =>
-      _pcm((reply) => RenderSongRequest(reply, song, from, to));
+  Future<Int16List> render(int song, int startFrame, int endFrame) =>
+      _askForPcm(
+        (reply) => RenderSongWorkerParams(reply, song, startFrame, endFrame),
+      );
 
   void kill() => _isolate.kill();
 
-  void close(int song) => _requests.send(CloseSongRequest(song));
+  void close(int song) => _requests.send(CloseSongWorkerParams(song));
 
-  Future<(int, int)> _opened(
-    SoundFontWorkerRequest Function(SendPort reply) request,
-  ) async => switch (await _ask(request)) {
-    final (int, int) opened => opened,
+  Future<OpenedSongRecord> _askForSong(
+    SoundFontWorkerParams Function(SendPort reply) request,
+  ) async => switch (await _askWorker(request)) {
+    final OpenedSongRecord openedSong => openedSong,
     final error => throw StateError('$error'),
   };
 
-  Future<Int16List> _pcm(
-    SoundFontWorkerRequest Function(SendPort reply) request,
-  ) async => switch (await _ask(request)) {
+  Future<Int16List> _askForPcm(
+    SoundFontWorkerParams Function(SendPort reply) request,
+  ) async => switch (await _askWorker(request)) {
     final TransferableTypedData pcm => pcm.materialize().asInt16List(),
     final error => throw StateError('$error'),
   };
 
-  Future<Object?> _ask(
-    SoundFontWorkerRequest Function(SendPort reply) request,
+  Future<Object?> _askWorker(
+    SoundFontWorkerParams Function(SendPort reply) request,
   ) async {
     final reply = ReceivePort();
+
     _requests.send(request(reply.sendPort));
     final answer = await reply.first;
+
     reply.close();
+
     return answer;
   }
 
-  static void _main((SendPort, TransferableTypedData) args) {
-    final (ready, bytes) = args;
-    const sampleRate = PcmFormat.sampleRate;
+  static void _runWorker(SoundFontIsolateRecord start) {
+    final ready = start.replies;
+
+    const sampleRate = pcmSampleRate;
+
     final SoundFont soundFont;
+
     final SoundFontRenderer renderer;
+
     try {
-      soundFont = SoundFont.fromByteData(bytes.materialize().asByteData());
+      soundFont = SoundFont.fromByteData(
+        start.bytes.materialize().asByteData(),
+      );
+
       renderer = SoundFontRenderer(soundFont, sampleRate: sampleRate);
     } catch (e) {
       ready.send('Could not read the SoundFont: $e');
+
       return;
     }
+
     final songs = <int, SongRenderer>{};
-    var opened = 0;
-    (int, int) open(SongRenderer song) {
-      songs[++opened] = song;
-      return (opened, song.frames);
+    var openedCount = 0;
+
+    OpenedSongRecord open(SongRenderer song) {
+      songs[++openedCount] = song;
+
+      return OpenedSongRecord(song: openedCount, frames: song.frames);
     }
 
     final requests = ReceivePort();
-    ready.send((requests.sendPort, renderer.presets));
+
+    ready.send(
+      WorkerReadyRecord(requests: requests.sendPort, presets: renderer.presets),
+    );
+
     requests.listen((message) {
-      final request = message as SoundFontWorkerRequest;
+      final request = message as SoundFontWorkerParams;
+
       Object answer() => switch (request) {
-        SynthesizeRequest() => TransferableTypedData.fromList([
+        SynthesizeWorkerParams() => TransferableTypedData.fromList([
           renderer.render(
             request.notes.materialize().asFloat64List(),
             request.program,
             percussion: request.percussion,
           ),
         ]),
-        OpenMidiRequest() => open(
+        OpenMidiWorkerParams() => open(
           SongRenderer(
             soundFont,
-            SongEvents.ofMidi(
+            const SongEventFormat().ofMidi(
               request.bytes.materialize().asUint8List(),
               sampleRate: sampleRate,
             ),
             sampleRate: sampleRate,
           ),
         ),
-        OpenSongRequest() => open(
+        OpenSongWorkerParams() => open(
           SongRenderer(
             soundFont,
-            SongEvents.ofSong(request.song, sampleRate: sampleRate),
+            const SongEventFormat().ofSong(
+              request.song,
+              sampleRate: sampleRate,
+            ),
             sampleRate: sampleRate,
           ),
         ),
-        RenderSongRequest() => TransferableTypedData.fromList([
+        RenderSongWorkerParams() => TransferableTypedData.fromList([
           (songs[request.song] ?? (throw StateError('The song is closed')))
               .render(request.from, request.to),
         ]),
-        CloseSongRequest() => songs.remove(request.song) != null,
+        CloseSongWorkerParams() => songs.remove(request.song) != null,
       };
+
       try {
         final result = answer();
+
         request.reply?.send(result);
       } catch (e) {
         request.reply?.send('$e');

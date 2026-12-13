@@ -48,7 +48,7 @@ A change here can break any of them, so:
 - **Structure,** in three layers, as in `music_synth`:
   - `domain/`: `entities/` (immutable data, value equality where it's compared),
     `contracts/` (interfaces such as `Synth` and `AudioOutput`), and pure logic
-    (`PcmMixer`). No Flutter widgets, no I/O, unit-tested.
+    (`mixPcm`). No Flutter widgets, no I/O, unit-tested.
   - `data/`: what implements the contracts and touches I/O or SDKs (isolates,
     `Process`, the SoundFont library).
   - `ui/`: `entities/` (texts and colors the app passes in), `controllers/` (stores
@@ -76,13 +76,13 @@ A change here can break any of them, so:
     ValueListenable<XStoreState>`, with a **sealed** `XStoreState` (in
     `x_store_state.dart`) and a factory constructor per state. Each state is one
     distinct thing the widget shows, paired with its own component: `initial`,
-    `loading`, `empty`, `success`, `failure`, plus a domain state only when the widget
-    truly looks different. `ScoreViewStoreState` is `initial` (blank),
-    `allHidden` (`ScoreAllHiddenComponent`), `line` (`ScoreLineComponent`) and `lines`
-    (`ScoreLinesComponent`).
+    `loading`, `empty`, `success`, `failure`; no others, though `success` may be a
+    sealed class of its own. `ScoreViewStoreState` is `initial` (blank), `empty`
+    (every part hidden: `ScoreAllHiddenComponent`), and a success that is `line`
+    (`ScoreLineComponent`) or `lines` (`ScoreLinesComponent`).
   - Data lives only in the state where it exists, so nothing is `late` or nullable
     waiting for a load: the layout, transition and collapses are only in `line` /
-    `lines` (their shared `ScoreViewStoreLaidOutState`). Never split one screen into
+    `lines` (their shared `ScoreViewStoreSuccessState`). Never split one screen into
     several states that build the same component with small changes (`saving`,
     `editing`, `loadingMore`): that difference is data inside the state (`isSaving`,
     a mode enum) or a nested store. Two states that build the same component are one
@@ -90,7 +90,7 @@ A change here can break any of them, so:
   - **A store with states always starts in `initial`**
     (`XStoreState _state = const XStoreState.initial();`): the widget before the
     controller has acted. Only the controller moves it on (`load()`, `resize()` →
-    `line` / `lines` / `allHidden`).
+    `line` / `lines` / `empty`).
   - **Plain fields sit next to the states** (MobX-style fields with
     `notifyListeners`, without the package) for what exists whatever the state is:
     `ScoreViewStore`'s options, width, sideways `ScrollController` and line keys. A
@@ -125,8 +125,13 @@ A change here can break any of them, so:
 ## Code style
 
 - Follow `analysis_options.yaml`.
-- No `///` doc comments or explanatory comments, except for something truly
-  non-obvious: a measured threshold, a quirk, a workaround.
+- `dart analyze` also runs `architecture_lints` (`../feature_support_lib`, its README
+  lists every rule). Code follows them. Known leftovers: contracts and workers
+  the lints have no suffix for (`Synth`, `AudioOutput`, `PitchDetector`,
+  `SidewaysScrollController`…).
+- No comments, except `// BUG:`, `// TODO:` and `// REFACTOR:` for what is to be
+  discussed, and `///` before a declaration for what no name can say: a measured
+  threshold, a quirk, a workaround.
 - Enum types end with `Enum` and live in a file named after them: `ScoreMarkerKindEnum` in
   `score_marker_kind_enum.dart`. Generated code is exempt.
 - Small single-purpose classes; split rather than grow.

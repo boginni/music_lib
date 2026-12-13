@@ -39,6 +39,7 @@ class ScoreLineComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final system = layout.systems.single;
+
     return SizedBox(
       height: system.height - (collapse?.gone ?? 0),
       child: Stack(

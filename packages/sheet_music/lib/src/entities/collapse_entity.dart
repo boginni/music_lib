@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'records/vertical_band_record.dart';
+
 class CollapseEntity {
   const CollapseEntity({
     required this.bands,
@@ -7,12 +9,13 @@ class CollapseEntity {
     required this.shrink,
   });
 
-  final List<(double, double)> bands;
+  final List<VerticalBandRecord> bands;
 
   final double fade;
   final double shrink;
 
-  double get gone => shrink * bands.fold(0.0, (sum, b) => sum + b.$2 - b.$1);
+  double get gone =>
+      shrink * bands.fold(0.0, (sum, b) => sum + b.bottom - b.top);
 
   @override
   bool operator ==(Object other) =>

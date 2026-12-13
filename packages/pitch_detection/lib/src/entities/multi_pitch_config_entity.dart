@@ -1,4 +1,4 @@
-// How MultiPitchDetector finds the notes sounding together in a window.
+/// How MultiPitchDetector finds the notes sounding together in a window.
 class MultiPitchConfigEntity {
   const MultiPitchConfigEntity({
     this.minFrequency = 60,
@@ -10,24 +10,24 @@ class MultiPitchConfigEntity {
     this.minFundamental = 0.2,
   });
 
-  // The lowest and highest fundamentals looked for.
+  /// The lowest and highest fundamentals looked for.
   final double minFrequency;
   final double maxFrequency;
 
   final double silenceRmsThreshold;
 
-  // At most this many notes in a window.
+  /// At most this many notes in a window.
   final int maxNotes;
 
-  // 0 to 1: a note weaker than this share of the strongest isn't taken.
+  /// 0 to 1: a note weaker than this share of the strongest isn't taken.
   final double minStrength;
 
-  // How many partials of each note are weighed.
+  /// How many partials of each note are weighed.
   final int harmonics;
 
-  // 0 to 1: a note whose fundamental is weaker than this share of its
-  // strongest partial isn't taken (a note below a chord, made up of the
-  // chord's partials). A violin's fundamental, weak as it is, passes.
+  /// 0 to 1: a note whose fundamental is weaker than this share of its
+  /// strongest partial isn't taken (a note below a chord, made up of the
+  /// chord's partials). A violin's fundamental, weak as it is, passes.
   final double minFundamental;
 
   MultiPitchConfigEntity copyWith({

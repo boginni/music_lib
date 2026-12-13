@@ -21,7 +21,9 @@ class RecordingMediaEngine implements MediaEngine {
     if (!soloud.isInitialized) {
       await soloud.init();
     }
+
     final source = await soloud.loadFile(media.path, mode: LoadMode.disk);
+
     return _RecordingPlayback(soloud, source, soloud.getLength(source));
   }
 }
@@ -48,17 +50,23 @@ class _RecordingPlayback implements MediaPlayback {
     required void Function(Object error, StackTrace stack) onError,
   }) async {
     stop();
+
     final handle = _soloud.play(_source, paused: true);
+
     _handle = handle;
+
     if (from > Duration.zero) {
       _soloud.seek(handle, from);
     }
+
     _soloud.setPause(handle, false);
     _timer = Timer.periodic(_tick, (_) {
       if (_soloud.isInitialized && _soloud.getIsValidVoiceHandle(handle)) {
         onPosition(_soloud.getPosition(handle));
+
         return;
       }
+
       stop();
       onEnd();
     });
@@ -68,8 +76,11 @@ class _RecordingPlayback implements MediaPlayback {
   void stop() {
     _timer?.cancel();
     _timer = null;
+
     final handle = _handle;
+
     _handle = null;
+
     if (handle != null && _soloud.isInitialized) {
       unawaited(_soloud.stop(handle));
     }
@@ -78,6 +89,7 @@ class _RecordingPlayback implements MediaPlayback {
   @override
   void close() {
     stop();
+
     if (_soloud.isInitialized) {
       unawaited(_soloud.disposeSource(_source));
     }

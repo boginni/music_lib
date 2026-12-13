@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../entities/pitch_detection_config_entity.dart';
 import '../entities/pitch_method_enum.dart';
 import '../entities/pitch_reading_entity.dart';
+import 'records/pitch_clarity_record.dart';
 
 class PitchDetector {
   const PitchDetector();
@@ -30,6 +31,7 @@ class PitchDetector {
 
     for (var i = 0; i < samples.length; i++) {
       final value = samples[i] / 32768;
+
       normalized[i] = value;
       sumSquares += value * value;
     }
@@ -40,18 +42,22 @@ class PitchDetector {
       return PitchReadingEntity(rms: rms);
     }
 
-    final (frequency, clarity) = switch (config.method) {
-      PitchMethodEnum.autocorrelation => _autocorrelate(
+    final pitch = switch (config.method) {
+      PitchMethodEnum.autocorrelation => _pitchByAutocorrelation(
         normalized,
         sampleRate,
         config,
       ),
-      PitchMethodEnum.mcleod => _mcleod(normalized, sampleRate, config),
+      PitchMethodEnum.mcleod => _pitchByMcleod(normalized, sampleRate, config),
     };
+
+    final frequency = pitch.frequency;
+    final clarity = pitch.clarity;
 
     if (frequency == null || clarity < config.minClarity) {
       return PitchReadingEntity(rms: rms, clarity: clarity);
     }
+
     return PitchReadingEntity(rms: rms, frequency: frequency, clarity: clarity);
   }
 
@@ -67,7 +73,7 @@ class PitchDetector {
     return samples;
   }
 
-  (double?, double) _autocorrelate(
+  PitchClarityRecord _pitchByAutocorrelation(
     Float64List samples,
     int sampleRate,
     PitchDetectionConfigEntity config,
@@ -83,8 +89,9 @@ class PitchDetector {
     );
 
     var energy = 0.0;
-    for (final s in samples) {
-      energy += s * s;
+
+    for (final sample in samples) {
+      energy += sample * sample;
     }
 
     final correlations = Float64List(maxLag + 2);
@@ -111,15 +118,21 @@ class PitchDetector {
         : (bestCorrelation / energy).clamp(0.0, 1.0);
 
     if (bestLag <= minLag || bestLag >= maxLag) {
-      return (bestLag > 0 ? sampleRate / bestLag : null, clarity);
+      return PitchClarityRecord(
+        frequency: bestLag > 0 ? sampleRate / bestLag : null,
+        clarity: clarity,
+      );
     }
 
     final refinedLag = _refineLag(correlations, bestLag);
 
-    return (sampleRate / refinedLag, clarity);
+    return PitchClarityRecord(
+      frequency: sampleRate / refinedLag,
+      clarity: clarity,
+    );
   }
 
-  (double?, double) _mcleod(
+  PitchClarityRecord _pitchByMcleod(
     Float64List samples,
     int sampleRate,
     PitchDetectionConfigEntity config,
@@ -135,44 +148,58 @@ class PitchDetector {
     );
 
     final nsdf = Float64List(maxLag + 2);
-    var m = 0.0;
-    for (final s in samples) {
-      m += 2 * s * s;
+
+    var energy = 0.0;
+
+    for (final sample in samples) {
+      energy += 2 * sample * sample;
     }
+
     nsdf[0] = 1;
+
     for (var lag = 1; lag <= maxLag + 1; lag++) {
-      m -=
+      energy -=
           samples[lag - 1] * samples[lag - 1] +
           samples[size - lag] * samples[size - lag];
-      var r = 0.0;
+
+      var correlation = 0.0;
+
       for (var i = 0; i < size - lag; i++) {
-        r += samples[i] * samples[i + lag];
+        correlation += samples[i] * samples[i + lag];
       }
-      nsdf[lag] = m <= 0 ? 0 : 2 * r / m;
+
+      nsdf[lag] = energy <= 0 ? 0 : 2 * correlation / energy;
     }
 
     final peaks = <int>[];
     var lag = 1;
+
     while (lag <= maxLag && nsdf[lag] > 0) {
       lag++;
     }
+
     while (lag <= maxLag) {
       while (lag <= maxLag && nsdf[lag] <= 0) {
         lag++;
       }
-      var best = -1;
+
+      var bestLag = -1;
+
       while (lag <= maxLag && nsdf[lag] > 0) {
-        if (best < 0 || nsdf[lag] > nsdf[best]) {
-          best = lag;
+        if (bestLag < 0 || nsdf[lag] > nsdf[bestLag]) {
+          bestLag = lag;
         }
+
         lag++;
       }
-      if (best >= minLag && best < maxLag + 1) {
-        peaks.add(best);
+
+      if (bestLag >= minLag && bestLag < maxLag + 1) {
+        peaks.add(bestLag);
       }
     }
+
     if (peaks.isEmpty) {
-      return (null, 0.0);
+      return const PitchClarityRecord(clarity: 0);
     }
 
     final highest = peaks.map((p) => nsdf[p]).reduce(max);
@@ -182,21 +209,25 @@ class PitchDetector {
     final refined = chosen > 0 && chosen <= maxLag
         ? _refineLag(nsdf, chosen)
         : chosen.toDouble();
-    return (sampleRate / refined, nsdf[chosen].clamp(0.0, 1.0));
+
+    return PitchClarityRecord(
+      frequency: sampleRate / refined,
+      clarity: nsdf[chosen].clamp(0.0, 1.0),
+    );
   }
 
   double _refineLag(Float64List correlations, int lag) {
-    final before = correlations[lag - 1];
-    final at = correlations[lag];
-    final after = correlations[lag + 1];
+    final previousValue = correlations[lag - 1];
+    final peakValue = correlations[lag];
+    final nextValue = correlations[lag + 1];
 
-    final denominator = before - 2 * at + after;
+    final denominator = previousValue - 2 * peakValue + nextValue;
 
     if (denominator == 0) {
       return lag.toDouble();
     }
 
-    final offset = 0.5 * (before - after) / denominator;
+    final offset = 0.5 * (previousValue - nextValue) / denominator;
 
     return lag + offset;
   }

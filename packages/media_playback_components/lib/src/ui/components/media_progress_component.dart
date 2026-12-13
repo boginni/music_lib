@@ -15,7 +15,8 @@ class MediaProgressComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final whole = length.inMilliseconds;
+    final totalMilliseconds = length.inMilliseconds;
+
     return Row(
       spacing: 8,
       children: [
@@ -35,9 +36,12 @@ class MediaProgressComponent extends StatelessWidget {
                   height: 20,
                   child: Center(
                     child: LinearProgressIndicator(
-                      value: whole == 0
+                      value: totalMilliseconds == 0
                           ? 0
-                          : (position.inMilliseconds / whole).clamp(0.0, 1.0),
+                          : (position.inMilliseconds / totalMilliseconds).clamp(
+                              0.0,
+                              1.0,
+                            ),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -47,7 +51,7 @@ class MediaProgressComponent extends StatelessWidget {
           ),
         ),
         Text(
-          '${_clock(position)} / ${_clock(length)}',
+          '${_clockText(position)} / ${_clockText(length)}',
           style: theme.textTheme.bodySmall?.copyWith(
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -56,8 +60,9 @@ class MediaProgressComponent extends StatelessWidget {
     );
   }
 
-  static String _clock(Duration at) {
-    final seconds = (at.inSeconds % 60).toString().padLeft(2, '0');
-    return '${at.inMinutes}:$seconds';
+  static String _clockText(Duration position) {
+    final seconds = (position.inSeconds % 60).toString().padLeft(2, '0');
+
+    return '${position.inMinutes}:$seconds';
   }
 }

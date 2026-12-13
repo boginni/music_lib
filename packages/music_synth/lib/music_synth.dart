@@ -22,7 +22,7 @@ export 'src/domain/entities/synth_song_track_entity.dart';
 export 'src/domain/entities/synth_sound_enum.dart';
 export 'src/domain/entities/synthesize_params_entity.dart';
 export 'src/domain/entities/track_source_enum.dart';
-export 'src/domain/held_note_recorder.dart';
+export 'src/domain/held_note_reader.dart';
 export 'src/domain/music_synth.dart';
 export 'src/domain/pcm_mixer.dart';
 export 'src/ui/components/synth_instrument_dropdown_widget.dart';

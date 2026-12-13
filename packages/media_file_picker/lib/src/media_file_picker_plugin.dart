@@ -8,14 +8,14 @@ class MediaFilePickerPlugin extends FilePickerPlugin {
   final MediaPlayerController player;
   final MediaPreviewTextsEntity Function(BuildContext context) texts;
 
-  // What played is no longer on screen.
+  /// What played is no longer on screen.
   @override
   Future<void> folderShown(List<FileEntryEntity> entries) async =>
       player.stop();
 
   @override
   Widget? icon(BuildContext context, FileEntryEntity entry) =>
-      _media(entry) == null
+      _mediaOf(entry) == null
       ? null
       : Icon(
           Icons.audio_file_outlined,
@@ -24,7 +24,7 @@ class MediaFilePickerPlugin extends FilePickerPlugin {
 
   @override
   Widget? preview(BuildContext context, FileEntryEntity entry) =>
-      switch (_media(entry)) {
+      switch (_mediaOf(entry)) {
         null => null,
         final media => MediaPreviewView(
           media: media,
@@ -36,11 +36,13 @@ class MediaFilePickerPlugin extends FilePickerPlugin {
   @override
   void closed() => player.stop();
 
-  MediaEntity? _media(FileEntryEntity entry) {
+  MediaEntity? _mediaOf(FileEntryEntity entry) {
     if (entry.isFolder) {
       return null;
     }
+
     final media = MediaEntity(path: entry.path, name: entry.name);
+
     return player.supports(media) ? media : null;
   }
 }

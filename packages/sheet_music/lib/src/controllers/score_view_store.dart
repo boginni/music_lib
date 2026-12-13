@@ -38,6 +38,7 @@ class ScoreViewStore extends ChangeNotifier
     while (_lineKeys.length <= system) {
       _lineKeys.add(GlobalKey());
     }
+
     return _lineKeys[system];
   }
 
@@ -50,8 +51,11 @@ class ScoreViewStore extends ChangeNotifier
     double? width,
   }) {
     _state = state ?? _state;
+
     _score = score ?? _score;
+
     _timing = timing ?? _timing;
+
     _options = options ?? _options;
     _laidOutWithout = laidOutWithout ?? _laidOutWithout;
     _width = width ?? _width;

@@ -9,7 +9,7 @@ class MediaPlayerStore extends ChangeNotifier {
   bool _playing = false;
   Object? _failure;
 
-  // Apart from the rest, as it moves many times a second.
+  /// Apart from the rest, as it moves many times a second.
   final position = ValueNotifier(Duration.zero);
 
   MediaEntity? get media => _media;
@@ -31,7 +31,9 @@ class MediaPlayerStore extends ChangeNotifier {
     Object? failure,
   }) {
     _media = media;
+
     _playback = playback;
+
     _playing = playing;
     _failure = failure;
     notifyListeners();

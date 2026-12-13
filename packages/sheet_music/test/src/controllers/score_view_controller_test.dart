@@ -9,8 +9,8 @@ void main() {
   late ScorePlaybackStore playback;
   late ScoreViewController controller;
 
-  ScoreViewStoreLaidOutState? laidOut() => switch (store.state) {
-    final ScoreViewStoreLaidOutState state => state,
+  ScoreViewStoreSuccessState? laidOut() => switch (store.state) {
+    final ScoreViewStoreSuccessState state => state,
     _ => null,
   };
 
@@ -115,7 +115,7 @@ void main() {
       controller.resize(800);
       hide(partsFixture.toSet());
 
-      expect(store.state, isA<ScoreViewStoreAllHiddenState>());
+      expect(store.state, isA<ScoreViewStoreEmptyState>());
     },
   );
 

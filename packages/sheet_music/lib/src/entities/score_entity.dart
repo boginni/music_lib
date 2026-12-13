@@ -21,40 +21,47 @@ class ScoreEntity {
 
   ScoreEntity withElement(int staff, ScoreElementEntity element) {
     final bar = (element.start / beatsPerBar).floor();
+
     return ScoreEntity(
       sharps: sharps,
       beatsPerBar: beatsPerBar,
       bars: math.max(bars, bar + 1),
       staves: [
-        for (final (i, s) in staves.indexed)
-          i == staff ? s._withElement(bar, element) : s,
+        for (var i = 0; i < staves.length; i++)
+          i == staff ? staves[i]._withElement(bar, element) : staves[i],
       ],
       groups: groups,
     );
   }
 
   ScoreEntity withoutParts(Set<String> parts) =>
-      parts.isEmpty ? this : _without((_, s) => parts.contains(s.part));
+      parts.isEmpty ? this : _withoutStaves((_, s) => parts.contains(s.part));
 
   ScoreEntity withoutStaves(Set<int> hidden) =>
-      hidden.isEmpty ? this : _without((i, _) => hidden.contains(i));
+      hidden.isEmpty ? this : _withoutStaves((i, _) => hidden.contains(i));
 
-  ScoreEntity _without(bool Function(int i, ScoreStaffEntity staff) leaves) {
-    final kept = [
-      for (final (i, staff) in staves.indexed)
-        if (!leaves(i, staff)) i,
+  ScoreEntity _withoutStaves(
+    bool Function(int i, ScoreStaffEntity staff) leaves,
+  ) {
+    final keptIndexes = [
+      for (var i = 0; i < staves.length; i++)
+        if (!leaves(i, staves[i])) i,
     ];
-    final index = {for (final (n, old) in kept.indexed) old: n};
+    final index = {
+      for (var newIndex = 0; newIndex < keptIndexes.length; newIndex++)
+        keptIndexes[newIndex]: newIndex,
+    };
+
     return ScoreEntity(
       sharps: sharps,
       beatsPerBar: beatsPerBar,
       bars: bars,
-      staves: [for (final i in kept) staves[i]],
+      staves: [for (final i in keptIndexes) staves[i]],
       groups: [
-        for (final g in groups)
-          if (g.where(index.containsKey).toList() case final left
-              when left.isNotEmpty)
-            [for (final i in left) index[i]!],
+        for (final group in groups)
+          if (group.where(index.containsKey).toList() case final keptGroup
+              when keptGroup.isNotEmpty)
+            [for (final i in keptGroup) index[i]!],
       ],
     );
   }
@@ -79,17 +86,27 @@ class ScoreStaffEntity {
   int position(ScoreNoteEntity note) => note.diatonic - clef.bottomLine;
 
   ScoreStaffEntity _withElement(int bar, ScoreElementEntity element) {
-    final at = [...measures.elementAtOrNull(bar) ?? <ScoreElementEntity>[]];
-    final i = at.indexWhere((e) => e.start > element.start);
-    at.insert(i < 0 ? at.length : i, element);
+    final elements = [
+      ...measures.elementAtOrNull(bar) ?? <ScoreElementEntity>[],
+    ];
+    final i = elements.indexWhere((e) => e.start > element.start);
+
+    elements.insert(i < 0 ? elements.length : i, element);
+
     return ScoreStaffEntity(
       part: part,
       name: name,
       abbreviation: abbreviation,
       clef: clef,
       measures: [
-        for (var b = 0; b < math.max(measures.length, bar + 1); b++)
-          b == bar ? at : measures.elementAtOrNull(b) ?? const [],
+        for (
+          var barIndex = 0;
+          barIndex < math.max(measures.length, bar + 1);
+          barIndex++
+        )
+          barIndex == bar
+              ? elements
+              : measures.elementAtOrNull(barIndex) ?? const [],
       ],
     );
   }

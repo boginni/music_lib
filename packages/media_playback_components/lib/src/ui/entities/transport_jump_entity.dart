@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-// What a back or forward button does: seconds on a recording, bars on a sheet.
+/// What a back or forward button does: seconds on a recording, bars on a sheet.
 class TransportJumpEntity {
   const TransportJumpEntity({
     required this.tooltip,

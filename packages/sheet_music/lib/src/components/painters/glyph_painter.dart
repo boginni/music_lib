@@ -2,15 +2,17 @@ import 'package:flutter/painting.dart';
 import 'package:music_assets/music_assets.dart';
 
 import 'smufl_glyph_enum.dart';
+import 'records/glyph_color_record.dart';
+import 'records/laid_out_glyph_record.dart';
 
 class GlyphPainter {
   GlyphPainter(this.sp);
 
   final double sp;
 
-  final _laidOut = <(SmuflGlyphEnum, Color), (TextPainter, double)>{};
+  final _laidOut = <GlyphColorRecord, LaidOutGlyphRecord>{};
 
-  // Playback fades colors every frame, so each frame brings new keys.
+  /// Playback fades colors every frame, so each frame brings new keys.
   static const _limit = 256;
 
   void paint(
@@ -23,15 +25,23 @@ class GlyphPainter {
     if (_laidOut.length > _limit) {
       clear();
     }
-    final (tp, baseline) = _laidOut[(glyph, color)] ??= _layout(glyph, color);
+
+    final laidOut = _laidOut[GlyphColorRecord(glyph: glyph, color: color)] ??=
+        _layOutGlyph(glyph, color);
+    final tp = laidOut.text;
+    final baseline = laidOut.baseline;
+
     if (scale == 1) {
       tp.paint(canvas, origin.translate(0, -baseline));
+
       return;
     }
+
     canvas
       ..save()
       ..translate(origin.dx, origin.dy)
       ..scale(scale);
+
     tp.paint(canvas, Offset(0, -baseline));
     canvas.restore();
   }
@@ -48,20 +58,47 @@ class GlyphPainter {
     color,
   );
 
-  void clear() {
-    for (final (tp, _) in _laidOut.values) {
-      tp.dispose();
+  void paintAccidental(
+    Canvas canvas,
+    String sign,
+    double x,
+    double y,
+    Color color, {
+    bool alignRight = false,
+  }) {
+    final glyph = switch (sign) {
+      '#' => SmuflGlyphEnum.accidentalSharp,
+      'b' => SmuflGlyphEnum.accidentalFlat,
+      'n' => SmuflGlyphEnum.accidentalNatural,
+      '##' => SmuflGlyphEnum.accidentalDoubleSharp,
+      'bb' => SmuflGlyphEnum.accidentalDoubleFlat,
+      _ => null,
+    };
+
+    if (glyph == null) {
+      return;
     }
+
+    final leftEdge = alignRight ? x - glyph.right * sp : x - glyph.left * sp;
+
+    paint(canvas, glyph, Offset(leftEdge, y), color);
+  }
+
+  void clear() {
+    for (final laidOut in _laidOut.values) {
+      laidOut.text.dispose();
+    }
+
     _laidOut.clear();
   }
 
-  (TextPainter, double) _layout(SmuflGlyphEnum glyph, Color color) {
+  LaidOutGlyphRecord _layOutGlyph(SmuflGlyphEnum glyph, Color color) {
     final tp = TextPainter(
       text: TextSpan(
         text: String.fromCharCode(glyph.codepoint),
         style: TextStyle(
-          fontFamily: MusicFonts.bravura,
-          package: MusicFonts.package,
+          fontFamily: bravuraFont,
+          package: musicAssetsPackage,
           fontSize: 4 * sp,
           color: color,
           height: 1,
@@ -69,6 +106,10 @@ class GlyphPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    return (tp, tp.computeDistanceToActualBaseline(TextBaseline.alphabetic));
+
+    return LaidOutGlyphRecord(
+      text: tp,
+      baseline: tp.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+    );
   }
 }

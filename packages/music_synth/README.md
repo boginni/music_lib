@@ -36,15 +36,15 @@ Drums: set `percussion: true`. The notes are then General MIDI drum keys, and
   - its notes, its recording, or both;
   - its program, source (`TrackSourceEnum`: off / synth / original) and volume;
   - its rendered PCM.
-- `PcmMixer.mix` sums the tracks' active sources with their volumes. Recordings go
+- `mixPcm` sums the tracks' active sources with their volumes. Recordings go
   silent when played at another speed.
 - `SynthesizeParamsEntity`, `SynthSoundEnum` and `PlaybackParamsEntity`.
 - `KeySampleEntity`, one held key as mono samples, with the frame it loops back to
-  while held. `HeldNoteRecorder` records one from a render callback: cut once
+  while held. `HeldNoteReader` records one from a render callback: cut once
   silent, looped once steady.
 - `GeneralMidiInstrumentEnum.ofName` finds the program a score's instrument name
   stands for (English or Portuguese).
-- `PcmFormat`: every buffer is interleaved stereo 16-bit PCM at 44.1 kHz.
+- `pcmSampleRate`, `pcmChannels`: every buffer is interleaved stereo 16-bit PCM at 44.1 kHz.
 - The contracts:
   - `Synth` offers `instruments()` and `synthesize(params)`;
   - `KeySampler` offers `instruments()` and `keySamples(instrument, lowest:,
@@ -84,7 +84,7 @@ Drums: set `percussion: true`. The notes are then General MIDI drum keys, and
 
 The state (tracks, sound, instruments) lives in the app's store. The app's controller
 renders each track with `Synth.synthesize` and plays the mix with `PcmPlayer.play`,
-passing `PcmMixer.mix` as `render`.
+passing `mixPcm` as `render`.
 
 ## The SoundFont
 

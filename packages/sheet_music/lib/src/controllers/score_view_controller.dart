@@ -15,6 +15,7 @@ import '../layout/score_layout.dart';
 import 'score_playback_store.dart';
 import 'score_view_store.dart';
 import 'score_view_store_state.dart';
+import '../entities/records/vertical_band_record.dart';
 
 class ScoreViewController {
   const ScoreViewController({required this.store, required this.playback});
@@ -27,7 +28,7 @@ class ScoreViewController {
     TimingEntity timing, {
     ScoreViewOptionsEntity options = const ScoreViewOptionsEntity(),
   }) {
-    _relayout(
+    _layOutAgain(
       score: score,
       timing: timing,
       options: options,
@@ -39,7 +40,7 @@ class ScoreViewController {
       ..followed = -1;
   }
 
-  void update(ScoreEntity score, {TimingEntity? timing}) => _relayout(
+  void update(ScoreEntity score, {TimingEntity? timing}) => _layOutAgain(
     score: score,
     timing: timing,
     without: store.laidOutWithout,
@@ -49,41 +50,46 @@ class ScoreViewController {
 
   void setOptions(ScoreViewOptionsEntity options) {
     final score = store.score;
+
     if (score == null) {
       return;
     }
-    final previous = store.options;
-    final before = previous.hiddenParts;
-    final after = options.hiddenParts;
-    final hiding = after.difference(before);
-    final showing = before.difference(after);
 
-    if (options.engravesDifferently(previous) ||
+    final previousOptions = store.options;
+    final previousHidden = previousOptions.hiddenParts;
+    final nextHidden = options.hiddenParts;
+    final hiding = nextHidden.difference(previousHidden);
+    final showing = previousHidden.difference(nextHidden);
+
+    if (options.engravesDifferently(previousOptions) ||
         (hiding.isNotEmpty && showing.isNotEmpty)) {
-      return _settle(options);
+      return _settleOptions(options);
     }
+
     if (hiding.isNotEmpty) {
       if (score
           .withoutStaves(options.hiddenStaves)
-          .withoutParts(after)
+          .withoutParts(nextHidden)
           .staves
           .isEmpty) {
-        return _settle(options);
+        return _settleOptions(options);
       }
 
-      return _relayout(
+      return _layOutAgain(
         options: options,
-        without: before,
+        without: previousHidden,
         transition: PartsTransitionEntity(parts: hiding, hiding: true),
       );
     }
+
     if (showing.isNotEmpty) {
-      return _relayout(
+      return _layOutAgain(
         options: options,
-        without: after,
+        without: nextHidden,
         transition: PartsTransitionEntity(parts: showing, hiding: false),
       );
     }
+
     store.update(options: options);
   }
 
@@ -93,7 +99,8 @@ class ScoreViewController {
             store.width == width)) {
       return;
     }
-    _relayout(
+
+    _layOutAgain(
       width: width,
       without: store.laidOutWithout,
       transition: _laidOut?.transition,
@@ -108,17 +115,21 @@ class ScoreViewController {
   void settleParts() {
     final laidOut = _laidOut;
     final transition = laidOut?.transition;
+
     if (laidOut == null || transition == null) {
       return;
     }
+
     if (transition.hiding) {
-      return _settle(store.options);
+      return _settleOptions(store.options);
     }
+
     store.update(state: _laidOutState(laidOut.layout, null));
   }
 
   void showPlayhead(ScorePlayhead playhead) {
-    final frame = _frame(playhead);
+    final frame = _playbackFrame(playhead);
+
     if (frame != playback.frame) {
       playback.frame = frame;
     }
@@ -129,36 +140,48 @@ class ScoreViewController {
     SidewaysViewportEntity? sideways,
   }) {
     final timing = store.timing;
+
     final state = store.state;
-    if (state is! ScoreViewStoreLaidOutState ||
+
+    if (state is! ScoreViewStoreSuccessState ||
         timing == null ||
         !playhead.playing ||
         !store.options.follow) {
       return null;
     }
+
     final quarters = timing.quartersAt(playhead.seconds);
     final layout = state.layout;
+
     if (state is ScoreViewStoreLineState) {
       return _followSideways(layout.systems.single, quarters, sideways);
     }
+
     final i = layout.systemAt(quarters);
+
     if (i < 0 || i == playback.followed) {
       return null;
     }
+
     playback.followed = i;
+
     return ScrollTargetEntity.system(i);
   }
 
   Duration? seekAt(int system, double dx) {
     final timing = store.timing;
-    final q = _laidOut?.layout.systems
+
+    final quarters = _laidOut?.layout.systems
         .elementAtOrNull(system)
         ?.quartersNear(dx);
-    if (timing == null || q == null) {
+
+    if (timing == null || quarters == null) {
       return null;
     }
-    final t = math.max(0.0, timing.secondsAt(q));
-    return Duration(microseconds: (t * 1e6).round());
+
+    final seconds = math.max(0.0, timing.secondsAt(quarters));
+
+    return Duration(microseconds: (seconds * 1e6).round());
   }
 
   ScrollSidewaysEntity? _followSideways(
@@ -169,59 +192,91 @@ class ScoreViewController {
     if (view == null || view.moving) {
       return null;
     }
+
     final x = system.cursorX(quarters);
+
     if (x > view.offset + view.extent * 0.15 &&
         x < view.offset + view.extent * 0.75) {
       return null;
     }
+
     return ScrollSidewaysEntity(
       (x - view.extent * 0.25).clamp(0, math.max(0, view.maxOffset)),
     );
   }
 
-  PlaybackFrameEntity _frame(ScorePlayhead playhead) {
+  PlaybackFrameEntity _playbackFrame(ScorePlayhead playhead) {
     final layout = _laidOut?.layout;
+
     final timing = store.timing;
-    final t = playhead.seconds;
-    if (layout == null || timing == null || (t <= 0 && !playhead.playing)) {
+
+    final seconds = playhead.seconds;
+
+    if (layout == null ||
+        timing == null ||
+        (seconds <= 0 && !playhead.playing)) {
       return PlaybackFrameEntity.none;
     }
-    final q = timing.quartersAt(t);
-    final index = layout.systemAt(q);
-    if (index < 0 || q >= layout.systems[index].endQ) {
+
+    final quarters = timing.quartersAt(seconds);
+    final index = layout.systemAt(quarters);
+
+    if (index < 0 || quarters >= layout.systems[index].endQ) {
       return PlaybackFrameEntity.none;
     }
+
     final system = layout.systems[index];
 
     final glowFor = 0.3 * playhead.speed;
+
     final fadeFor = 0.25 * playhead.speed;
-    final since = timing.quartersAt(math.max(0, t - fadeFor));
+    final since = timing.quartersAt(math.max(0, seconds - fadeFor));
+
     final marks = <NoteMarkEntity>[];
-    for (final (s, staff) in system.elements.indexed) {
-      for (final (i, el) in staff.indexed) {
-        final e = el.element;
-        if (e.rest || e.notes.isEmpty || e.start > q || e.end <= since) {
-          continue;
-        }
-        final end = timing.secondsAt(e.end);
-        if (t >= end) {
-          final fade = Curves.easeOutCubic.transform(
-            ((t - end) / fadeFor).clamp(0, 1),
-          );
-          if (fade < 1) {
-            marks.add(NoteMarkEntity(staff: s, element: i, fade: fade));
-          }
+
+    for (
+      var staffIndex = 0;
+      staffIndex < system.elements.length;
+      staffIndex++
+    ) {
+      final staff = system.elements[staffIndex];
+
+      for (var i = 0; i < staff.length; i++) {
+        final element = staff[i].element;
+
+        if (element.rest ||
+            element.notes.isEmpty ||
+            element.start > quarters ||
+            element.end <= since) {
           continue;
         }
 
-        final age = t - timing.secondsAt(e.start);
+        final end = timing.secondsAt(element.end);
+
+        if (seconds >= end) {
+          final fade = Curves.easeOutCubic.transform(
+            ((seconds - end) / fadeFor).clamp(0, 1),
+          );
+
+          if (fade < 1) {
+            marks.add(
+              NoteMarkEntity(staff: staffIndex, element: i, fade: fade),
+            );
+          }
+
+          continue;
+        }
+
+        final age = seconds - timing.secondsAt(element.start);
         final glow = age < glowFor
             ? 1 - Curves.easeOutCubic.transform(age / glowFor)
             : 0.0;
-        final struck = e.notes.any((n) => !n.tiedFromBefore);
+
+        final struck = element.notes.any((n) => !n.tiedFromBefore);
+
         marks.add(
           NoteMarkEntity(
-            staff: s,
+            staff: staffIndex,
             element: i,
             glow: glow,
             pop: struck ? 1 + 0.35 * glow : 1,
@@ -229,16 +284,17 @@ class ScoreViewController {
         );
       }
     }
-    return PlaybackFrameEntity(system: index, quarters: q, marks: marks);
+
+    return PlaybackFrameEntity(system: index, quarters: quarters, marks: marks);
   }
 
-  void _settle(ScoreViewOptionsEntity options) => _relayout(
+  void _settleOptions(ScoreViewOptionsEntity options) => _layOutAgain(
     options: options,
     without: options.hiddenParts,
     transition: null,
   );
 
-  void _relayout({
+  void _layOutAgain({
     ScoreEntity? score,
     TimingEntity? timing,
     ScoreViewOptionsEntity? options,
@@ -247,13 +303,14 @@ class ScoreViewController {
     required PartsTransitionEntity? transition,
     bool keepFollowing = false,
   }) {
-    final shown = score ?? store.score;
+    final shownScore = score ?? store.score;
+
     final across = width ?? store.width;
     final view = options ?? store.options;
-    final layout = shown == null || across == null
+    final layout = shownScore == null || across == null
         ? null
         : ScoreLayout.compute(
-            shown.withoutStaves(view.hiddenStaves).withoutParts(without),
+            shownScore.withoutStaves(view.hiddenStaves).withoutParts(without),
             across,
             sp: view.staffSpace,
             noteNames: view.noteNames != null,
@@ -262,9 +319,11 @@ class ScoreViewController {
             trailingBars: view.trailingBars,
             fillWithBlankBars: view.fillWithBlankBars,
           );
+
     if (!keepFollowing) {
       playback.followed = -1;
     }
+
     store.update(
       score: score,
       timing: timing,
@@ -274,7 +333,7 @@ class ScoreViewController {
       state: switch (layout) {
         null => const ScoreViewStoreState.initial(),
         final ScoreLayout laid when laid.score.staves.isEmpty =>
-          const ScoreViewStoreState.allHidden(),
+          const ScoreViewStoreState.empty(),
         final ScoreLayout laid => _laidOutState(
           laid,
           transition,
@@ -289,23 +348,26 @@ class ScoreViewController {
   ) {
     final laidOut = _laidOut;
     final transition = laidOut?.transition;
+
     if (laidOut == null || transition == null) {
       return;
     }
+
     store.update(state: _laidOutState(laidOut.layout, change(transition)));
   }
 
-  ScoreViewStoreLaidOutState? get _laidOut => switch (store.state) {
-    final ScoreViewStoreLaidOutState state => state,
+  ScoreViewStoreSuccessState? get _laidOut => switch (store.state) {
+    final ScoreViewStoreSuccessState state => state,
     _ => null,
   };
 
-  ScoreViewStoreLaidOutState _laidOutState(
+  ScoreViewStoreSuccessState _laidOutState(
     ScoreLayout layout,
     PartsTransitionEntity? transition, {
     bool? line,
   }) {
-    final collapses = _collapses(layout, transition);
+    final collapses = _systemCollapses(layout, transition);
+
     return line ?? store.state is ScoreViewStoreLineState
         ? ScoreViewStoreLineState(
             layout: layout,
@@ -319,25 +381,27 @@ class ScoreViewController {
           );
   }
 
-  static List<CollapseEntity?> _collapses(
+  static List<CollapseEntity?> _systemCollapses(
     ScoreLayout layout,
     PartsTransitionEntity? transition,
   ) {
     if (transition == null) {
       return const [];
     }
+
     return [
       for (final system in layout.systems)
-        _collapse(layout, system, transition),
+        _systemCollapse(layout, system, transition),
     ];
   }
 
-  static CollapseEntity? _collapse(
+  static CollapseEntity? _systemCollapse(
     ScoreLayout layout,
     SystemLayout system,
     PartsTransitionEntity transition,
   ) {
     final staves = layout.score.staves;
+
     final tops = system.staffTops;
     final sp = layout.sp;
 
@@ -346,24 +410,34 @@ class ScoreViewController {
         : i == tops.length
         ? system.height
         : (tops[i - 1] + 4 * sp + tops[i]) / 2;
-    final bands = <(double, double)>[];
+
+    final bands = <VerticalBandRecord>[];
+
     for (var i = 0; i < staves.length; i++) {
       if (!transition.parts.contains(staves[i].part)) {
         continue;
       }
-      var j = i;
-      while (j + 1 < staves.length &&
-          transition.parts.contains(staves[j + 1].part)) {
-        j++;
+
+      var lastIndex = i;
+
+      while (lastIndex + 1 < staves.length &&
+          transition.parts.contains(staves[lastIndex + 1].part)) {
+        lastIndex++;
       }
-      bands.add((boundary(i), boundary(j + 1)));
-      i = j;
+
+      bands.add(
+        VerticalBandRecord(top: boundary(i), bottom: boundary(lastIndex + 1)),
+      );
+      i = lastIndex;
     }
+
     if (bands.isEmpty) {
       return null;
     }
+
     const share = PartsTransitionEntity.fadeShare;
     final gone = transition.gone;
+
     return CollapseEntity(
       bands: bands,
       fade: Curves.easeOut.transform((gone / share).clamp(0, 1)),

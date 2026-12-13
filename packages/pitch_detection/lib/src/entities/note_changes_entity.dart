@@ -1,4 +1,4 @@
-// The notes a window started and ended, when several sound at once.
+/// The notes a window started and ended, when several sound at once.
 class NoteChangesEntity {
   const NoteChangesEntity({this.started = const [], this.ended = const []});
 

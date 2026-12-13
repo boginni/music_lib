@@ -1,4 +1,2 @@
-abstract final class PcmFormat {
-  static const sampleRate = 44100;
-  static const channels = 2;
-}
+const pcmSampleRate = 44100;
+const pcmChannels = 2;

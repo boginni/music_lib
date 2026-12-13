@@ -7,14 +7,15 @@ import '../domain/entities/synthesize_params_entity.dart';
 import 'synth/wavetable_drums.dart';
 import 'synth/wavetable_synth.dart' as wavetable;
 import '../domain/contracts/synth.dart';
+import 'records/program_notes_record.dart';
 
 class SimpleSynth implements Synth {
   const SimpleSynth();
 
   @override
   Future<List<SynthInstrumentEntity>> instruments() async => [
-    for (final e in wavetable.instruments.entries)
-      SynthInstrumentEntity(program: e.key, name: e.value.$1),
+    for (final entry in wavetable.instruments.entries)
+      SynthInstrumentEntity(program: entry.key, name: entry.value.name),
     const SynthInstrumentEntity(program: 0, name: 'Kit', percussion: true),
   ];
 
@@ -23,9 +24,13 @@ class SimpleSynth implements Synth {
     if (params.percussion) {
       return compute(synthesizeDrums, params.notes);
     }
-    return compute(_render, (params.notes, params.program));
+
+    return compute(
+      _renderNotes,
+      ProgramNotesRecord(notes: params.notes, program: params.program),
+    );
   }
 
-  static Int16List _render((Float64List, int) args) =>
-      wavetable.synthesize(args.$1, args.$2);
+  static Int16List _renderNotes(ProgramNotesRecord track) =>
+      wavetable.synthesize(track.notes, track.program);
 }

@@ -3,67 +3,84 @@ import 'dart:typed_data';
 
 import 'entities/key_sample_entity.dart';
 
-abstract final class HeldNoteRecorder {
+class HeldNoteReader {
+  const HeldNoteReader();
+
   static const double _silence = 1e-6;
 
   static const double _steadyDb = 2.5;
 
-  static KeySampleEntity? record(
+  KeySampleEntity? record(
     void Function(Float32List chunk) render, {
     required int sampleRate,
     required double frequency,
     required double maxSeconds,
   }) {
     final chunk = sampleRate ~/ 2;
+
     final maxChunks = math.max(1, (maxSeconds * 2).ceil());
-    final out = Float32List(maxChunks * chunk);
+    final samples = Float32List(maxChunks * chunk);
 
     final energy = <double>[];
     var peak = 0.0;
 
-    for (var c = 0; c < maxChunks; c++) {
-      final end = (c + 1) * chunk;
-      final view = Float32List.sublistView(out, c * chunk, end);
+    for (var chunkIndex = 0; chunkIndex < maxChunks; chunkIndex++) {
+      final end = (chunkIndex + 1) * chunk;
+      final view = Float32List.sublistView(samples, chunkIndex * chunk, end);
+
       render(view);
+
       var sum = 0.0;
-      for (final s in view) {
-        sum += s * s;
+
+      for (final sample in view) {
+        sum += sample * sample;
       }
+
       final level = sum / chunk;
+
       energy.add(level);
       peak = math.max(peak, level);
 
-      if (peak == 0 && c >= 1) return null;
+      if (peak == 0 && chunkIndex >= 1) return null;
+
       if (peak > 0 && level < peak * _silence) {
-        return KeySampleEntity(_fadeTail(out, end, sampleRate ~/ 50));
+        return KeySampleEntity(_fadeTail(samples, end, sampleRate ~/ 50));
       }
+
       if (energy.length >= 8 && _isSteady(energy)) {
-        return _loop(out, end, sampleRate, frequency);
+        return _findLoop(samples, end, sampleRate, frequency);
       }
     }
+
     if (peak == 0) return null;
 
-    return KeySampleEntity(_fadeTail(out, out.length, sampleRate));
+    return KeySampleEntity(_fadeTail(samples, samples.length, sampleRate));
   }
 
-  static bool _isSteady(List<double> energy) {
-    final n = energy.length;
-    double mean(int from) =>
-        energy.sublist(from, from + 4).reduce((a, b) => a + b) / 4;
-    final recent = mean(n - 4);
-    final before = mean(n - 8);
-    if (recent == 0 || before == 0) return false;
-    final db = 10 * math.log(recent / before) / math.ln10;
+  bool _isSteady(List<double> energy) {
+    final count = energy.length;
+
+    double mean(int start) =>
+        energy.sublist(start, start + 4).reduce((a, b) => a + b) / 4;
+
+    final recentLevel = mean(count - 4);
+    final earlierLevel = mean(count - 8);
+
+    if (recentLevel == 0 || earlierLevel == 0) return false;
+
+    final db = 10 * math.log(recentLevel / earlierLevel) / math.ln10;
+
     return db.abs() < _steadyDb;
   }
 
-  static KeySampleEntity _loop(
+  KeySampleEntity _findLoop(
     Float32List samples,
     int end,
     int sampleRate,
     double frequency,
   ) {
     final fade = sampleRate ~/ 4;
+
     final period = sampleRate / frequency;
 
     final cycles = math.max(1, (sampleRate / period).round());
@@ -77,47 +94,60 @@ abstract final class HeldNoteRecorder {
     );
 
     final loopStart = end - length;
-    final from = end - fade;
+
+    final fadeStart = end - fade;
+
     for (var i = 0; i < fade; i++) {
       final mix = (i + 1) / fade;
-      samples[from + i] =
-          samples[from + i] * (1 - mix) + samples[from + i - length] * mix;
+
+      samples[fadeStart + i] =
+          samples[fadeStart + i] * (1 - mix) +
+          samples[fadeStart + i - length] * mix;
     }
+
     return KeySampleEntity(
       Float32List.fromList(samples.sublist(0, end)),
       loopStart: loopStart,
     );
   }
 
-  static int _bestLength(
+  int _bestLength(
     Float32List samples,
-    int from,
+    int start,
     int fade,
     int rough,
     int spread,
   ) {
-    var best = rough;
+    var bestLength = rough;
+
     var bestScore = double.negativeInfinity;
+
     for (var length = rough - spread; length <= rough + spread; length++) {
-      if (from - length < 0) continue;
+      if (start - length < 0) continue;
+
       var score = 0.0;
+
       for (var i = 0; i < fade; i += 4) {
-        score += samples[from + i] * samples[from + i - length];
+        score += samples[start + i] * samples[start + i - length];
       }
+
       if (score > bestScore) {
         bestScore = score;
-        best = length;
+        bestLength = length;
       }
     }
-    return best;
+
+    return bestLength;
   }
 
-  static Float32List _fadeTail(Float32List samples, int end, int length) {
+  Float32List _fadeTail(Float32List samples, int end, int length) {
     final result = Float32List.fromList(samples.sublist(0, end));
     final fade = math.min(length, end);
+
     for (var i = 0; i < fade; i++) {
       result[end - 1 - i] *= i / fade;
     }
+
     return result;
   }
 }

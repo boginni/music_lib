@@ -3,7 +3,7 @@ import '../../domain/contracts/media_playback.dart';
 import '../../domain/entities/media_entity.dart';
 import 'media_player_store.dart';
 
-// One player for all the media on screen: starting one stops the other.
+/// One player for all the media on screen: starting one stops the other.
 class MediaPlayerController {
   const MediaPlayerController({required this.store, required this.engines});
 
@@ -14,39 +14,48 @@ class MediaPlayerController {
 
   Future<void> toggle(MediaEntity media) async {
     if (store.media != media || store.failure != null) {
-      return _open(media);
+      return _openMedia(media);
     }
+
     if (store.playing) {
       return pause();
     }
+
     if (store.playback case final playback?) {
-      await _play(media, playback);
+      await _playMedia(media, playback);
     }
   }
 
   void pause() {
     final playback = store.playback;
+
     if (playback == null || !store.playing) {
       return;
     }
+
     playback.stop();
     store.update(media: store.media, playback: playback);
   }
 
-  Future<void> seek(Duration to) async {
+  Future<void> seek(Duration target) async {
     final media = store.media;
+
     final playback = store.playback;
+
     if (media == null || playback == null) {
       return;
     }
+
     final end = playback.length;
-    store.position.value = to < Duration.zero
+
+    store.position.value = target < Duration.zero
         ? Duration.zero
-        : to > end
+        : target > end
         ? end
-        : to;
+        : target;
+
     if (store.playing) {
-      await _play(media, playback);
+      await _playMedia(media, playback);
     }
   }
 
@@ -54,35 +63,43 @@ class MediaPlayerController {
     if (store.media == null) {
       return;
     }
+
     store.playback?.close();
     store.position.value = Duration.zero;
     store.update(media: null);
   }
 
-  Future<void> _open(MediaEntity media) async {
+  Future<void> _openMedia(MediaEntity media) async {
     store.playback?.close();
     store.position.value = Duration.zero;
     store.update(media: media);
+
     final MediaPlayback playback;
+
     try {
       playback = await engines.firstWhere((e) => e.supports(media)).open(media);
     } catch (e) {
       if (store.media == media && store.loading) {
         store.update(media: media, failure: e);
       }
+
       return;
     }
+
     if (store.media != media || !store.loading) {
       return playback.close();
     }
-    await _play(media, playback);
+
+    await _playMedia(media, playback);
   }
 
-  Future<void> _play(MediaEntity media, MediaPlayback playback) async {
+  Future<void> _playMedia(MediaEntity media, MediaPlayback playback) async {
     bool current() => identical(store.playback, playback);
+
     void failed(Object error) {
       if (current()) {
         playback.close();
+
         store.update(media: media, failure: error);
       }
     }
@@ -90,7 +107,9 @@ class MediaPlayerController {
     if (store.position.value >= playback.length) {
       store.position.value = Duration.zero;
     }
+
     store.update(media: media, playback: playback, playing: true);
+
     try {
       await playback.play(
         from: store.position.value,

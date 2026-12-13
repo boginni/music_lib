@@ -7,7 +7,7 @@ class SynthSongTrackEntity {
     this.percussion = false,
   });
 
-  // Flat: start_s, end_s, midi, start_s, ... as in SynthesizeParamsEntity.
+  /// Flat: start_s, end_s, midi, start_s, ... as in SynthesizeParamsEntity.
   final Float64List notes;
   final int program;
   final bool percussion;

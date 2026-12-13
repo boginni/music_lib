@@ -12,7 +12,7 @@ final _soundFont =
     '../../../music_transcriber/packages/app_assets/assets/resources/'
         'fluid_r3_gm.sf2';
 
-const _rate = PcmFormat.sampleRate;
+const _rate = pcmSampleRate;
 
 int _peak(Int16List pcm) => pcm.fold(0, (p, v) => math.max(p, v.abs()));
 
