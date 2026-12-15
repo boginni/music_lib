@@ -1,5 +1,8 @@
 ## Unreleased
 
+- No `dart:io`: `MidiSongReader` reads through `platform_io`'s
+  `FileSystemDatasource` (optional `files`, this platform's by default), so a
+  picked file's `blob:` URL plays on the web.
 - First version.
   - `MediaPlayerController` and `MediaPlayerStore`: one player for all the media on
     screen (`toggle`, `pause`, `seek`, `stop`), over the `MediaEngine`s it is given.

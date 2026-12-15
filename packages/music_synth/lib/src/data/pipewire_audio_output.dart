@@ -1,25 +1,30 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:platform_io/platform_io.dart';
 
 import '../domain/contracts/audio_output.dart';
 import '../domain/entities/pcm_format.dart';
 
 class PipeWireAudioOutput implements AudioOutput {
-  const PipeWireAudioOutput();
+  const PipeWireAudioOutput({this.processes});
+
+  /// Null for this platform's.
+  final ProcessDatasource? processes;
 
   @override
   Future<AudioSink> open() async {
-    final process = await Process.start('pw-play', [
-      '--raw',
-      '--rate',
-      '$pcmSampleRate',
-      '--channels',
-      '$pcmChannels',
-      '--format',
-      's16',
-      '-',
-    ]);
+    final process = await (processes ?? ProcessDatasource.forThisPlatform())
+        .start('pw-play', [
+          '--raw',
+          '--rate',
+          '$pcmSampleRate',
+          '--channels',
+          '$pcmChannels',
+          '--format',
+          's16',
+          '-',
+        ]);
 
     unawaited(process.stdin.done.catchError((_) {}));
 
@@ -30,7 +35,7 @@ class PipeWireAudioOutput implements AudioOutput {
 class _PipeWireSink implements AudioSink {
   _PipeWireSink(this._process);
 
-  final Process _process;
+  final StartedProcessEntity _process;
 
   @override
   Duration get latency => const Duration(milliseconds: 100);

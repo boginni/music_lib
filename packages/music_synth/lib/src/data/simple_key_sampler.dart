@@ -1,4 +1,4 @@
-import 'dart:isolate';
+import 'package:flutter/foundation.dart';
 
 import '../domain/contracts/key_sampler.dart';
 import '../domain/entities/key_sample_entity.dart';
@@ -23,8 +23,9 @@ class SimpleKeySampler implements KeySampler {
       throw ArgumentError.value(instrument.name, 'instrument', 'Not offered');
     }
 
-    final tones = await Isolate.run(
-      () => const PianoToneSynthesizer().renderRange(lowest, highest),
+    final tones = await compute(
+      (_) => const PianoToneSynthesizer().renderRange(lowest, highest),
+      null,
     );
 
     return [for (final tone in tones) KeySampleEntity(tone)];

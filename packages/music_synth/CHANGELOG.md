@@ -1,5 +1,13 @@
 ## Unreleased
 
+- `SynthMixerComponent`: `instrumentPickers` gives a track its own sound menu,
+  and `sound` and `onSound` are optional: without them the whole-mix switch
+  isn't shown, for apps where each track has its own sound (vaibe_piano).
+- `dart_melty_soundfont` comes from `third_party/` (see its `VENDORED.md`):
+  2.0.0 with one literal changed so the package builds for the web.
+- No `dart:io`: `PipeWireAudioOutput` starts `pw-play` through `platform_io`'s
+  `ProcessDatasource` (optional `processes`, this platform's by default), and
+  `SimpleKeySampler` renders with `compute`, inline on the web.
 - Breaking: classes that only held statics are gone. `PcmFormat.sampleRate` and
   `PcmFormat.channels` are `pcmSampleRate` and `pcmChannels`, `PcmMixer.mix` is
   `mixPcm`, and `HeldNoteRecorder.record` is `const HeldNoteReader().record`.

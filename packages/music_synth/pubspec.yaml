@@ -11,7 +11,10 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  dart_melty_soundfont: ^2.0.0
+  dart_melty_soundfont:
+    path: ../../third_party/dart_melty_soundfont
+  platform_io:
+    path: ../../../feature_support_lib/packages/platform_io
 
 dev_dependencies:
   flutter_test:

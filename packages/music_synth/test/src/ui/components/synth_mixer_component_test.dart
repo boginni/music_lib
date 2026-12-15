@@ -49,4 +49,39 @@ void main() {
       expect(volumes.keys, ['b']);
     },
   );
+
+  testWidgets(
+    'given tracks with their own sound menus and no whole-mix sound '
+    'when the mixer is shown '
+    'then each card has its menu and there is no sound switch',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SynthMixerComponent(
+                tracks: [
+                  MixTrackEntity(id: 'a', name: 'A', notes: Float64List(3)),
+                  MixTrackEntity(id: 'b', name: 'B', notes: Float64List(3)),
+                ],
+                instruments: const [],
+                texts: mixerTexts,
+                instrumentPickers: const {
+                  'a': Text('Menu A'),
+                  'b': Text('Menu B'),
+                },
+                onSource: (_, _) {},
+                onVolume: (_, _) {},
+                onInstrument: (_, _) {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Menu A'), findsOneWidget);
+      expect(find.text('Menu B'), findsOneWidget);
+      expect(find.text('Simple synth'), findsNothing);
+    },
+  );
 }

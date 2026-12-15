@@ -12,10 +12,10 @@ class SynthMixerComponent extends StatelessWidget {
   const SynthMixerComponent({
     super.key,
     required this.tracks,
-    required this.sound,
     required this.instruments,
     required this.texts,
-    required this.onSound,
+    this.sound,
+    this.onSound,
     required this.onSource,
     required this.onVolume,
     required this.onInstrument,
@@ -26,13 +26,17 @@ class SynthMixerComponent extends StatelessWidget {
     this.actions = const {},
     this.onShow,
     this.options = const [],
+    this.instrumentPickers = const {},
   });
 
   final List<MixTrackEntity> tracks;
-  final SynthSoundEnum sound;
+
+  /// The sound of the whole mix, and its switch above the tracks; without
+  /// it, each track's sound is its own (see [instrumentPickers]).
+  final SynthSoundEnum? sound;
   final List<SynthInstrumentEntity> instruments;
   final SynthMixerTextsEntity texts;
-  final ValueChanged<SynthSoundEnum> onSound;
+  final ValueChanged<SynthSoundEnum>? onSound;
   final void Function(String trackId, TrackSourceEnum source) onSource;
   final void Function(String trackId, double volume) onVolume;
   final void Function(String trackId, int program) onInstrument;
@@ -44,14 +48,26 @@ class SynthMixerComponent extends StatelessWidget {
   final void Function(String trackId, bool shown)? onShow;
   final List<Widget> options;
 
+  /// A track's own sound menu, in place of the General MIDI dropdown.
+  final Map<String, Widget> instrumentPickers;
+
   @override
   Widget build(BuildContext context) {
+    final sound = this.sound;
+    final onSound = this.onSound;
+
     return Column(
       crossAxisAlignment: .stretch,
       spacing: 8,
       children: [
-        Text(texts.instrumentSounds),
-        SynthSoundSelectorWidget(sound: sound, texts: texts, onSound: onSound),
+        if (sound != null && onSound != null) ...[
+          Text(texts.instrumentSounds),
+          SynthSoundSelectorWidget(
+            sound: sound,
+            texts: texts,
+            onSound: onSound,
+          ),
+        ],
         ...options,
         for (final track in tracks)
           SynthTrackCardWidget(
@@ -65,6 +81,7 @@ class SynthMixerComponent extends StatelessWidget {
             shown: shown[track.id],
             onShow: (value) => onShow?.call(track.id, value),
             action: actions[track.id],
+            instrumentPicker: instrumentPickers[track.id],
             onSource: (source) => onSource(track.id, source),
             onVolume: (volume) => onVolume(track.id, volume),
             onInstrument: (program) => onInstrument(track.id, program),

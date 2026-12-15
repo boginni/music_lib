@@ -14,6 +14,8 @@ dependencies:
   flutter_soloud: ^5.1.6
   music_synth:
     path: ../music_synth
+  platform_io:
+    path: ../../../feature_support_lib/packages/platform_io
 
 dev_dependencies:
   flutter_test:
