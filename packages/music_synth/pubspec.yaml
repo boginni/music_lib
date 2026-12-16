@@ -15,7 +15,12 @@ dependencies:
     path: ../../third_party/dart_melty_soundfont
   platform_io:
     path: ../../../feature_support_lib/packages/platform_io
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+flutter:
+  assets:
+    - assets/web/

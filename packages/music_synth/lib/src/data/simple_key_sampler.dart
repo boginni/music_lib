@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import '../domain/contracts/key_sampler.dart';
 import '../domain/entities/key_sample_entity.dart';
 import '../domain/entities/synth_instrument_entity.dart';
-import 'synth/piano_tone_synthesizer.dart';
+import 'piano_tones/piano_tones_io.dart'
+    if (dart.library.js_interop) 'piano_tones/piano_tones_web.dart';
 
 class SimpleKeySampler implements KeySampler {
   const SimpleKeySampler();
@@ -23,10 +22,7 @@ class SimpleKeySampler implements KeySampler {
       throw ArgumentError.value(instrument.name, 'instrument', 'Not offered');
     }
 
-    final tones = await compute(
-      (_) => const PianoToneSynthesizer().renderRange(lowest, highest),
-      null,
-    );
+    final tones = await renderPianoTones(lowest, highest);
 
     return [for (final tone in tones) KeySampleEntity(tone)];
   }
